@@ -1,5 +1,7 @@
 import { Button } from "@workspace/ui/components/button"
 import { SearchIcon } from "lucide-react"
+import { useEffect } from "react"
+import { useForm, useWatch } from "react-hook-form"
 import type { TransactionFormOption } from "../hooks/use-transaction-form-options.js"
 import type {
   TransactionFilters as TransactionFiltersState,
@@ -8,6 +10,8 @@ import type {
 } from "../transaction-list-model.js"
 import { Input } from "@workspace/ui/components/input"
 import { cn } from "@workspace/ui/lib/utils"
+import { ControlledDatePicker } from "../../../components/forms/controlled-date-picker"
+import { ControlledSelect } from "../../../components/forms/controlled-select"
 
 const ALL_TRANSACTION_TYPES = [
   "INCOME",
@@ -52,6 +56,26 @@ type TransactionFiltersProps = {
   readonly onReset: () => void
 }
 
+type TransactionFilterControls = {
+  readonly from: string
+  readonly to: string
+  readonly accountId: string
+  readonly categoryId: string
+  readonly status: TransactionStatusFilter
+}
+
+function toControlValues(
+  filters: TransactionFiltersState
+): TransactionFilterControls {
+  return {
+    from: filters.from,
+    to: filters.to,
+    accountId: filters.accountIds[0] ?? "",
+    categoryId: filters.categoryIds[0] ?? "",
+    status: filters.status,
+  }
+}
+
 export function TransactionFilters({
   filters,
   accounts,
@@ -59,6 +83,31 @@ export function TransactionFilters({
   onChange,
   onReset,
 }: TransactionFiltersProps) {
+  const form = useForm<TransactionFilterControls>({
+    values: toControlValues(filters),
+  })
+  const controlValues = useWatch({ control: form.control })
+
+  useEffect(() => {
+    const from = controlValues.from ?? ""
+    const to = controlValues.to ?? ""
+    const accountIds = controlValues.accountId ? [controlValues.accountId] : []
+    const categoryIds = controlValues.categoryId
+      ? [controlValues.categoryId]
+      : []
+    const status = controlValues.status ?? "ALL"
+
+    if (
+      from !== filters.from ||
+      to !== filters.to ||
+      accountIds[0] !== filters.accountIds[0] ||
+      categoryIds[0] !== filters.categoryIds[0] ||
+      status !== filters.status
+    ) {
+      onChange({ ...filters, from, to, accountIds, categoryIds, status })
+    }
+  }, [controlValues, filters, onChange])
+
   const update = (patch: Partial<TransactionFiltersState>) =>
     onChange({ ...filters, ...patch })
 
@@ -75,9 +124,9 @@ export function TransactionFilters({
       : undefined
 
   return (
-    <section className="flex flex-wrap items-center gap-2">
+    <section className="flex flex-col gap-2">
       {/* Search */}
-      <div className="relative w-full sm:min-w-[200px] sm:flex-1">
+      <div className="relative w-full">
         <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input
           aria-label="Buscar"
@@ -89,120 +138,99 @@ export function TransactionFilters({
         />
       </div>
 
-      <Input
-        aria-label="De"
-        type="date"
-        value={filters.from}
-        onChange={(event) => update({ from: event.currentTarget.value })}
-      />
+      <div className="flex flex-wrap items-end gap-2">
+        <div className="w-full sm:w-44">
+          <ControlledDatePicker control={form.control} name="from" label="De" />
+        </div>
 
-      <Input
-        aria-label="Até"
-        type="date"
-        value={filters.to}
-        onChange={(event) => update({ to: event.currentTarget.value })}
-      />
+        <div className="w-full sm:w-44">
+          <ControlledDatePicker control={form.control} name="to" label="Até" />
+        </div>
 
-      <select
-        aria-label="Conta"
-        value={filters.accountIds[0] ?? ""}
-        onChange={(event) =>
-          update({
-            accountIds: event.currentTarget.value
-              ? [event.currentTarget.value]
-              : [],
-          })
-        }
-      >
-        <option value="">Todas as contas</option>
-        {accounts.map((account) => (
-          <option key={account.id} value={account.id}>
-            {account.name}
-          </option>
-        ))}
-      </select>
+        <div className="w-full sm:w-52">
+          <ControlledSelect
+            control={form.control}
+            name="accountId"
+            label="Conta"
+            placeholder="Todas as contas"
+            portalTarget="body"
+            options={accounts.map((account) => ({
+              value: account.id,
+              label: account.name,
+            }))}
+          />
+        </div>
 
-      {/* Category */}
-      <select
-        aria-label="Categoria"
-        value={filters.categoryIds[0] ?? ""}
-        onChange={(event) =>
-          update({
-            categoryIds: event.currentTarget.value
-              ? [event.currentTarget.value]
-              : [],
-          })
-        }
-      >
-        <option value="">Todas as categorias</option>
-        {categories.map((category) => (
-          <option key={category.id} value={category.id}>
-            {category.name}
-          </option>
-        ))}
-      </select>
+        <div className="w-full sm:w-52">
+          <ControlledSelect
+            control={form.control}
+            name="categoryId"
+            label="Categoria"
+            placeholder="Todas as categorias"
+            portalTarget="body"
+            options={categories.map((category) => ({
+              value: category.id,
+              label: category.name,
+            }))}
+          />
+        </div>
 
-      {/* Type Toggle */}
-      <div className="flex max-w-full flex-wrap items-center rounded-lg border border-border p-0.5">
-        <button
-          type="button"
-          onClick={() => update({ types: ALL_TRANSACTION_TYPES })}
-          aria-pressed={selectedType === "ALL"}
-          className={cn(
-            "rounded-md px-3 py-1 text-sm font-medium capitalize transition-colors",
-            selectedType === "ALL"
-              ? "bg-primary text-primary-foreground"
-              : "text-muted-foreground hover:text-foreground"
-          )}
-        >
-          Todos
-        </button>
-        {typeLabels.map((opt) => (
+        {/* Type Toggle */}
+        <div className="flex max-w-full flex-wrap items-center rounded-lg border border-border p-0.5">
           <button
-            key={opt.value}
             type="button"
-            onClick={() => update({ types: [opt.value] })}
-            aria-pressed={selectedType === opt.value}
+            onClick={() => update({ types: ALL_TRANSACTION_TYPES })}
+            aria-pressed={selectedType === "ALL"}
             className={cn(
               "rounded-md px-3 py-1 text-sm font-medium capitalize transition-colors",
-              selectedType === opt.value
+              selectedType === "ALL"
                 ? "bg-primary text-primary-foreground"
                 : "text-muted-foreground hover:text-foreground"
             )}
           >
-            {opt.label}
+            Todos
           </button>
-        ))}
+          {typeLabels.map((opt) => (
+            <button
+              key={opt.value}
+              type="button"
+              onClick={() => update({ types: [opt.value] })}
+              aria-pressed={selectedType === opt.value}
+              className={cn(
+                "rounded-md px-3 py-1 text-sm font-medium capitalize transition-colors",
+                selectedType === opt.value
+                  ? "bg-primary text-primary-foreground"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="w-full sm:w-44">
+          <ControlledSelect
+            control={form.control}
+            name="status"
+            label="Status"
+            portalTarget="body"
+            options={statusLabels}
+          />
+        </div>
+
+        {/* <p role="status" className="text-sm text-muted-foreground">
+          O status filtra somente os resultados carregados.
+        </p> */}
+
+        <Button
+          type="button"
+          variant="outline"
+          className="w-full sm:w-auto"
+          onClick={onReset}
+        >
+          Limpar filtros
+        </Button>
       </div>
-
-      <select
-        aria-label="Status"
-        value={filters.status}
-        onChange={(event) =>
-          update({
-            status: event.currentTarget.value as TransactionStatusFilter,
-          })
-        }
-      >
-        {statusLabels.map(({ value, label }) => (
-          <option key={value} value={value}>
-            {label}
-          </option>
-        ))}
-      </select>
-
-      <p role="status" className="text-sm text-muted-foreground">
-        O status filtra somente os resultados carregados.
-      </p>
-
-      <Button
-        type="button"
-        variant="outline"
-        className="w-full sm:w-auto"
-        onClick={onReset}
-      >
-        Limpar filtros
-      </Button>
     </section>
   )
 }

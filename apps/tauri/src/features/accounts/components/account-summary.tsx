@@ -46,12 +46,12 @@ export function AccountSummary({
 
   return (
     <section aria-label="Resumo contábil" className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-2">
+      {/* <div className="flex flex-wrap items-center gap-2">
         <Badge variant="secondary">Moeda-base: {accountSummary.currency}</Badge>
         <p className="text-sm text-muted-foreground">
           Os valores do resumo usam a moeda do livro.
         </p>
-      </div>
+      </div> */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {accountSummary.cards.map((card) => {
           const Icon = iconFor(card.kind)
