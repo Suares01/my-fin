@@ -526,11 +526,11 @@ O Design deverá concretizar os contratos abaixo sem ampliar o recorte de produt
 | INV-02 | S1 | Tasks | In progress: T3 profiles; T4 aggregate | T3, T4, T41 |
 | INV-03 | S1 | Tasks | In progress: T3 profiles; T4 aggregate | T3, T4, T17, T23, T41 |
 | INV-04 | S1 | Tasks | In progress: T4 aggregate | T4, T15, T23, T30, T41, T42 |
-| INV-05 | S1 | Tasks | Planned | T17, T23, T68 |
-| INV-06 | S1 | Tasks | Planned | T17, T23, T68 |
+| INV-05 | S1 | Tasks | Implemented; T99 balance proof complete; validation pending | T17, T23, T68, T99 |
+| INV-06 | S1 | Tasks | Implemented; T99 balance proof complete; validation pending | T17, T23, T68, T99 |
 | INV-07 | S1 | Tasks | In progress: T4 aggregate | T4, T23, T42, T68, T74 |
 | INV-08 | S1 | Tasks | Planned | T42, T43, T74 |
-| INV-09 | S1 | Tasks | T86 cards complete; remaining mapped work/validation pending | T14, T62, T63, T75, T86 |
+| INV-09 | S1 | Tasks | T101 signed account-type assertion complete; independent validation pending | T14, T62, T63, T75, T86, T101 |
 | INV-10 | S1 | Tasks | T86 cards complete; remaining mapped work/validation pending | T14, T62, T63, T75, T86 |
 | INV-11 | S2 | Tasks | In progress: T3 profiles; T87 list complete | T3, T4, T23, T41, T42, T63, T74, T87 |
 | INV-12 | S2 | Tasks | In progress: T3 profiles | T3, T38, T39, T42, T43, T74 |
@@ -547,12 +547,12 @@ O Design deverá concretizar os contratos abaixo sem ampliar o recorte de produt
 | INV-23 | S2 | Tasks | In progress: T7 fixed-income terms | T7, T19, T25, T78, T96 |
 | INV-24 | S2 | Tasks | In progress: T2 values; T7 fixed-income terms | T2, T7 |
 | INV-25 | S2 | Tasks | In progress: T7 fixed-income terms; T8 position; T88 table complete; T91 detail complete | T7, T8, T65, T88, T91 |
-| INV-26 | S2 | Tasks | In progress: T6 instrument; T7 fixed-income terms; T8 position; T88 table complete; T91 detail complete | T6, T7, T8, T24, T25, T31, T45, T47, T64, T65, T76, T77, T88, T91 |
+| INV-26 | S2 | Tasks | T117 metadata/history proof complete; final validation pending | T6, T7, T8, T24, T25, T31, T45, T47, T64, T65, T76, T77, T88, T91, T117 |
 | INV-27 | S3 | Tasks | Planned | T11, T50, T78, T95, T96 |
 | INV-28 | S3 | Tasks | Planned | T38, T39, T50, T60, T78, T96 |
-| INV-29 | S3 | Tasks | Implemented: T11, T50, T51 and T79 | T11, T50, T51, T79 |
+| INV-29 | S3 | Tasks | T110 optional-expense proof complete; final validation pending | T11, T50, T51, T79, T110 |
 | INV-30 | S3 | Tasks | Implemented: T11, T50, T51, T79, T95 and T96 | T11, T50, T51, T79, T95, T96 |
-| INV-31 | S3 | Tasks | Planned | T60, T68, T70, T94 |
+| INV-31 | S3 | Tasks | T109 transfer-without-allocation proof complete; final validation pending | T60, T68, T70, T94, T109 |
 | INV-32 | S3 | Tasks | Implemented: T38, T39, T50, T51, T55, T60, T79, T83 and T95 | T38, T39, T50, T51, T55, T60, T79, T83, T95 |
 | INV-33 | S3 | Tasks | T95 atomic command, T96 preview and T78 opening UI complete | T50, T95, T96, T78 |
 | INV-34 | S3 | Tasks | In progress: T9 operation | T9, T50, T51, T95 |
@@ -564,9 +564,9 @@ O Design deverá concretizar os contratos abaixo sem ampliar o recorte de produt
 | INV-40 | S4 | Tasks | Implemented: T8, T11, T52 and T80 | T8, T11, T52, T80 |
 | INV-41 | S4 | Tasks | Implemented: T11, T52 and T80 | T11, T52, T80 |
 | INV-42 | S4 | Tasks | Implemented: T11, T53, T54, T69, T81 and T82 | T11, T53, T54, T69, T81, T82 |
-| INV-43 | S4 | Tasks | Implemented: T11, T55, T69 and T83 | T11, T55, T69, T83 |
-| INV-44 | S4 | Tasks | Implemented: T11, T51–T55, T69 and T81–T83 | T11, T51, T52, T53, T54, T55, T69, T81, T82, T83 |
-| INV-45 | S4 | Tasks | Planned | T11, T51, T52, T70, T94 |
+| INV-43 | S4 | Tasks | T114 invalid-category proof complete; final validation pending | T11, T55, T69, T83, T114 |
+| INV-44 | S4 | Tasks | T123 same-sale result presentation complete; final validation pending | T11, T51, T52, T53, T54, T55, T69, T81, T82, T83, T123 |
+| INV-45 | S4 | Tasks | Implemented; validation pending | T11, T51, T52, T70, T94 |
 | INV-46 | S4 | Tasks | Implemented: T8, T11, T52, T54 and T82 | T8, T11, T52, T54, T82 |
 | INV-47 | S5 | Tasks | T84 form complete; remaining mapped work/validation pending; T90 valuation history complete | T10, T21, T27, T34, T58, T67, T84, T90 |
 | INV-48 | S5 | Tasks | T84 form complete; remaining mapped work/validation pending | T2, T10, T27, T58, T84 |
@@ -575,43 +575,43 @@ O Design deverá concretizar os contratos abaixo sem ampliar o recorte de produt
 | INV-51 | S5 | Tasks | In progress: T8 position; T90 valuation history complete | T8, T52, T58, T62, T65, T67, T90 |
 | INV-52 | S5 | Tasks | T86 cards complete; remaining mapped work/validation pending; T88 table complete; T91 detail complete | T14, T62, T65, T86, T88, T91 |
 | INV-53 | S5 | Tasks | T86 cards complete; remaining mapped work/validation pending; T88 table complete; T90 valuation history complete; T91 detail complete | T8, T52, T62, T65, T67, T86, T88, T90, T91 |
-| INV-54 | S5 | Tasks | T86 cards complete; remaining mapped work/validation pending | T14, T62, T86 |
+| INV-54 | S5 | Tasks | T105 exact gross/net/withdrawable fixture complete; independent validation pending | T14, T62, T86, T105 |
 | INV-55 | S5 | Tasks | T87 list complete; remaining mapped work/validation pending | T14, T37, T38, T39, T62, T63, T68, T69, T87 |
 | INV-56 | S5 | Tasks | T86 cards complete; remaining mapped work/validation pending | T14, T37, T62, T69, T86 |
-| INV-57 | S5 | Tasks | Planned | T14, T37, T62, T68, T69, T75 |
+| INV-57 | S5 | Tasks | T124 investment/asOf accounting proof complete; final validation pending | T14, T37, T62, T68, T69, T75, T124 |
 | INV-58 | S5 | Tasks | T84 form and T86 cards complete; remaining mapped work/validation pending; T88 table complete; T90 valuation history complete | T14, T62, T65, T72, T84, T86, T88, T90 |
 | INV-59 | S5 | Tasks | T84 form and T86 cards complete; remaining mapped work/validation pending; T88 table complete; T90 valuation history complete; T91 detail complete | T10, T14, T58, T62, T65, T67, T84, T86, T88, T90, T91 |
 | INV-60 | S5 | Tasks | T86 cards complete; remaining mapped work/validation pending; T87 list complete | T14, T38, T39, T60, T62, T63, T86, T87 |
-| INV-61 | S6 | Tasks | In progress: T9 operation; T85 correction form complete; T89 history complete; T91 detail complete | T9, T26, T33, T56, T57, T66, T85, T89, T91 |
+| INV-61 | S6 | Tasks | Implemented; T98 repair complete; validation pending | T9, T26, T33, T56, T57, T66, T85, T89, T91, T98 |
 | INV-62 | S6 | Tasks | In progress: T8 position; T85 correction form complete | T8, T56, T85 |
-| INV-63 | S6 | Tasks | In progress: T9 operation; T89 history complete | T9, T20, T26, T33, T56, T57, T59, T66, T70, T89, T94 |
-| INV-64 | S6 | Tasks | In progress: T9 operation; T89 history complete | T9, T20, T26, T33, T56, T57, T59, T66, T70, T89, T94 |
-| INV-65 | S6 | Tasks | In progress: T9 operation; T85 correction form complete; T89 history complete | T9, T26, T33, T56, T57, T66, T85, T89 |
+| INV-63 | S6 | Tasks | Implemented; validation pending | T9, T20, T26, T33, T56, T57, T59, T66, T70, T89, T94 |
+| INV-64 | S6 | Tasks | Implemented; validation pending | T9, T20, T26, T33, T56, T57, T59, T66, T70, T89, T94 |
+| INV-65 | S6 | Tasks | T102 atomic rollback assertion complete; independent validation pending | T9, T26, T33, T56, T57, T66, T85, T89, T102 |
 | INV-66 | S6 | Tasks | In progress: T9 operation | T9, T56, T57 |
-| INV-67 | S6 | Tasks | Planned; T85 correction form complete | T56, T57, T59, T70, T85, T94 |
-| INV-68 | S6 | Tasks | In progress: T9 operation; T85 correction form complete; T89 history complete | T9, T20, T26, T57, T59, T66, T70, T85, T89, T94 |
-| INV-69 | S6 | Tasks | In progress: T9 operation; T85 correction form complete; T89 history complete | T9, T20, T26, T33, T56, T57, T59, T66, T70, T85, T89, T94 |
+| INV-67 | S6 | Tasks | Implemented; validation pending | T56, T57, T59, T70, T85, T94 |
+| INV-68 | S6 | Tasks | T118 effective-allocation proof complete; final validation pending | T9, T20, T26, T57, T59, T66, T70, T85, T89, T94, T118 |
+| INV-69 | S6 | Tasks | Implemented; validation pending | T9, T20, T26, T33, T56, T57, T59, T66, T70, T85, T89, T94 |
 | INV-70 | S6 | Tasks | Planned; T85 correction form complete | T56, T57, T60, T85 |
 | INV-71 | S6 | Tasks | In progress: T8 position | T8, T56 |
-| INV-72 | S6 | Tasks | In progress: T9 operation; T85 correction form complete; T89 history complete | T9, T20, T26, T29, T33, T36, T56, T57, T66, T85, T89 |
-| INV-73 | S6 | Tasks | In progress: T9 operation; T85 correction form complete; T89 history complete | T9, T56, T57, T85, T89 |
+| INV-72 | S6 | Tasks | T106 transactional date-order guard complete; independent validation pending | T9, T20, T26, T29, T33, T36, T56, T57, T66, T85, T89, T106 |
+| INV-73 | S6 | Tasks | T107 date-order and reversal-date proof complete; final validation pending | T9, T56, T57, T85, T89, T107 |
 | INV-74 | S7 | Tasks | T91 detail and T93 native book isolation complete; final validation pending | T12, T13, T18, T19, T20, T21, T23, T24, T25, T26, T27, T28, T31, T32, T33, T34, T35, T40, T41, T42, T43, T44, T45, T46, T47, T48, T51, T52, T53, T54, T55, T56, T57, T58, T59, T61, T63, T64, T65, T66, T67, T71, T72, T73, T91, T93 |
-| INV-75 | S7 | Tasks | Planned | T13, T16, T22, T28, T29, T30, T35, T36, T40, T48, T50, T51, T52, T53, T54, T55, T56, T57, T58, T60, T95 |
-| INV-76 | S7 | Tasks | In progress: T4 aggregate | T4, T12, T13, T23, T24, T25, T26, T31, T32, T33, T40, T42, T45, T46, T47, T48, T51, T52, T53, T54, T55, T56, T57, T61, T73 |
-| INV-77 | S7 | Tasks | Planned | T38, T39, T40, T48, T51, T60 |
+| INV-75 | S7 | Tasks | T102 amendment rollback assertion complete; independent validation pending | T13, T16, T22, T28, T29, T30, T35, T36, T40, T48, T50, T51, T52, T53, T54, T55, T56, T57, T58, T60, T95, T102 |
+| INV-76 | S7 | Tasks | T108 competing-command CAS proof complete; final validation pending | T4, T12, T13, T23, T24, T25, T26, T31, T32, T33, T40, T42, T45, T46, T47, T48, T51, T52, T53, T54, T55, T56, T57, T61, T73, T108 |
+| INV-77 | S7 | Tasks | T108 concurrent quantity and cash proof complete; final validation pending | T38, T39, T40, T48, T51, T60, T108 |
 | INV-78 | S7 | Tasks | In progress: T5 identities | T5, T12, T13, T16, T22, T28, T35, T40, T48, T49, T50, T51, T52, T53, T54, T55, T56, T57, T58, T71, T73, T95 |
 | INV-79 | S7 | Tasks | Planned | T12, T22, T28, T35, T48, T73 |
-| INV-80 | S7 | Tasks | Planned | T16, T22, T28, T35, T40, T48, T71, T73 |
-| INV-81 | S7 | Tasks | In progress: T9 operation | T9, T15, T16, T40, T44, T45, T46, T48 |
+| INV-80 | S7 | Tasks | T103 post-commit failure and retry assertion complete; independent validation pending | T16, T22, T28, T35, T40, T48, T71, T73, T103 |
+| INV-81 | S7 | Tasks | T103 committed-state event assertion complete; independent validation pending | T9, T15, T16, T40, T44, T45, T46, T48, T103 |
 | INV-82 | S7 | Tasks | In progress: T1 Decimal; T2 values; T10 valuation | T1, T2, T10, T12, T29, T36, T37, T62, T68, T69, T70 |
-| INV-83 | S7 | Tasks | In progress: T1 Decimal; T2 values; T10 valuation | T1, T2, T6, T10, T12, T44, T45, T47 |
+| INV-83 | S7 | Tasks | T116 command decimal-limit proof complete; final validation pending | T1, T2, T6, T10, T12, T44, T45, T47, T116 |
 | INV-84 | S7 | Tasks | In progress: T2 values; T10 valuation | T2, T10, T12, T48, T58 |
-| INV-85 | S7 | Tasks | Planned | T17, T18, T19, T20, T21, T22 |
-| INV-86 | S7 | Tasks | Planned | T17, T18, T19, T20, T21, T22 |
+| INV-85 | S7 | Tasks | T112 prior-checksum and data proof complete; final validation pending | T17, T18, T19, T20, T21, T22, T112 |
+| INV-86 | S7 | Tasks | T119 fresh/upgraded equivalence proof complete; final validation pending | T17, T18, T19, T20, T21, T22, T119 |
 | INV-87 | S7 | Tasks | Planned | T17, T18, T22 |
-| INV-88 | S7 | Tasks | Planned | T13, T17, T21, T23, T24, T25, T26, T27, T28, T29, T30, T34, T40 |
-| INV-89 | S7 | Tasks | In progress: T5 identities | T5, T6, T12, T13, T40, T44, T71 |
-| INV-90 | S7 | Tasks | Planned | T12, T15, T16, T48, T73 |
+| INV-88 | S7 | Tasks | T120 file-backed restart proof complete; final validation pending | T13, T17, T21, T23, T24, T25, T26, T27, T28, T29, T30, T34, T40, T120 |
+| INV-89 | S7 | Tasks | T121 provider-free boundary proof complete; final validation pending | T5, T6, T12, T13, T40, T44, T71, T121 |
+| INV-90 | S7 | Tasks | T113 safe error-context proof complete; final validation pending | T12, T15, T16, T48, T73, T113 |
 | INV-91 | S8 | Tasks | T92 page and T93 route/native navigation complete; final validation pending | T71, T92, T93 |
 | INV-92 | S8 | Tasks | T92 page and T93 book guard/native empty book complete; final validation pending | T71, T92, T93 |
 | INV-93 | S8 | Tasks | T92 page complete; remaining mapped work/validation pending | T14, T62, T72, T75, T86, T92 |
@@ -619,27 +619,27 @@ O Design deverá concretizar os contratos abaixo sem ampliar o recorte de produt
 | INV-95 | S8 | Tasks | T92 page complete; remaining mapped work/validation pending | T14, T65, T72, T88, T91, T92 |
 | INV-96 | S8 | Tasks | T91 detail and T93 native history complete; final validation pending | T14, T65, T66, T67, T72, T89, T90, T91, T93 |
 | INV-97 | S8 | Tasks | T92 page complete; remaining mapped work/validation pending | T14, T62, T65, T72, T88, T92 |
-| INV-98 | S8 | Tasks | T88 table complete; remaining mapped work/validation pending; T89 history complete; T90 valuation history complete | T14, T65, T66, T67, T70, T72, T88, T89, T90, T94 |
+| INV-98 | S8 | Tasks | Implemented; validation pending | T14, T65, T66, T67, T70, T72, T88, T89, T90, T94 |
 | INV-99 | S8 | Tasks | T92 page and T93 native creation/classification complete; final validation pending | T64, T74, T76, T78, T92, T93 |
 | INV-100 | S8 | Tasks | T84 form complete; remaining mapped work/validation pending; T85 correction form complete | T61, T78, T97, T79, T80, T81, T82, T83, T84, T85, T96 |
 | INV-101 | S8 | Tasks | T92 page and T93 native operations complete; final validation pending | T71, T76, T77, T78, T79, T80, T81, T82, T83, T84, T85, T91, T92, T93 |
-| INV-102 | S8 | Tasks | Planned | T59, T70, T94 |
-| INV-103 | S8 | Tasks | Planned | T37, T69, T70, T94 |
-| INV-104 | S8 | Tasks | T92 page complete; remaining mapped work/validation pending | T71, T72, T73, T92, T94 |
+| INV-102 | S8 | Tasks | Implemented; validation pending | T59, T70, T94 |
+| INV-103 | S8 | Tasks | Implemented; validation pending | T37, T69, T70, T94 |
+| INV-104 | S8 | Tasks | Implemented; validation pending | T71, T72, T73, T92, T94 |
 | INV-105 | S8 | Tasks | T92 page and T93 native book switch complete; final validation pending | T72, T73, T91, T92, T93 |
 | INV-106 | S8 | Tasks | T92 page complete; remaining mapped work/validation pending | T72, T86, T87, T88, T89, T90, T91, T92 |
 | INV-107 | S8 | Tasks | T92 page complete; remaining mapped work/validation pending | T63, T72, T75, T86, T87, T88, T92 |
 | INV-108 | S8 | Tasks | T92 page complete; remaining mapped work/validation pending | T72, T86, T87, T88, T89, T90, T91, T92 |
-| INV-109 | S8 | Tasks | T84 form complete; remaining mapped work/validation pending; T85 correction form complete | T73, T76, T77, T78, T79, T80, T81, T82, T83, T84, T85, T94 |
-| INV-110 | S8 | Tasks | T92 page and T93 native Investimentos keyboard/focus complete; T94 Transações pending | T74, T76, T77, T78, T79, T80, T81, T82, T83, T84, T85, T88, T89, T91, T92, T93, T94 |
+| INV-109 | S8 | Tasks | Implemented; validation pending | T73, T76, T77, T78, T79, T80, T81, T82, T83, T84, T85, T94 |
+| INV-110 | S8 | Tasks | T126 direct browser UAT proof complete; final validation pending | T74, T76, T77, T78, T79, T80, T81, T82, T83, T84, T85, T88, T89, T91, T92, T93, T94, T125, T126 |
 | INV-111 | S8 | Tasks | T92 page complete; remaining mapped work/validation pending | T73, T76, T77, T78, T79, T80, T81, T82, T83, T84, T85, T92 |
-| INV-112 | S8 | Tasks | T92 page and T93 native Investimentos viewports complete; T94 Transações pending | T86, T87, T88, T89, T90, T91, T92, T93, T94 |
+| INV-112 | S8 | Tasks | T126 direct browser UAT proof complete; final validation pending | T86, T87, T88, T89, T90, T91, T92, T93, T94, T125, T126 |
 | INV-113 | S9 | Tasks | T87 list complete; remaining mapped work/validation pending | T25, T32, T38, T39, T43, T63, T87 |
 | INV-114 | S9 | Tasks | Planned | T6, T24, T25, T31, T32, T46, T64, T76 |
 | INV-115 | S9 | Tasks | T87 list complete; remaining mapped work/validation pending | T38, T39, T42, T43, T74, T87 |
 | INV-116 | S9 | Tasks | T87 list complete; remaining mapped work/validation pending | T6, T24, T31, T43, T46, T64, T76, T87 |
-| INV-117 | S9 | Tasks | T89 history complete; remaining mapped work/validation pending; T90 valuation history complete | T46, T59, T66, T67, T89, T90 |
-| INV-118 | S9 | Tasks | In progress: T8 position; T79 purchase/application UI complete; T88 table complete | T8, T51, T79, T88 |
+| INV-117 | S9 | Tasks | T122 public hard-delete exclusion proof complete; final validation pending | T46, T59, T66, T67, T89, T90, T122 |
+| INV-118 | S9 | Tasks | T115 inactive-command proof complete; final validation pending | T8, T51, T79, T88, T115 |
 | INV-119 | S9 | Tasks | In progress: T8 position, T81 income and T83 expense on closed position complete; T91 detail complete | T8, T53, T55, T81, T83, T91 |
 | INV-120 | S3 | Tasks | Planned | T49, T50, T78, T96 |
 | INV-121 | S3 | Tasks | Planned | T49, T50, T78 |
@@ -649,15 +649,15 @@ O Design deverá concretizar os contratos abaixo sem ampliar o recorte de produt
 | INV-125 | S4 | Tasks | Implemented: T11, T51 and T79 | T11, T51, T79 |
 | INV-126 | S4 | Tasks | Implemented: T11, T51–T55 and T79–T83 | T11, T51, T52, T53, T54, T55, T79, T80, T81, T82, T83 |
 | INV-127 | S5 | Tasks | In progress: T8 position; T90 valuation history complete | T8, T19, T21, T25, T27, T30, T32, T47, T50, T58, T67, T90 |
-| INV-128 | S5 | Tasks | In progress: T8 position; T85 correction form complete | T8, T25, T51, T52, T54, T56, T57, T85 |
-| INV-129 | S5 | Tasks | In progress: T8 position; T85 correction form complete | T8, T47, T53, T55, T57, T77, T85 |
-| INV-130 | S5 | Tasks | T84 form complete; remaining mapped work/validation pending; T90 valuation history complete | T58, T62, T65, T67, T84, T90 |
+| INV-128 | S5 | Tasks | Implemented; T98 repair complete; validation pending | T8, T25, T51, T52, T54, T56, T57, T85, T98 |
+| INV-129 | S5 | Tasks | Implemented; T98 repair complete; validation pending | T8, T47, T53, T55, T57, T77, T85, T98 |
+| INV-130 | S5 | Tasks | T111 stale-unit-price proof complete; final validation pending | T58, T62, T65, T67, T84, T90, T111 |
 | INV-131 | S5 | Tasks | T84 form complete; remaining mapped work/validation pending | T12, T58, T73, T84 |
 | INV-132 | S6 | Tasks | T89 history complete; remaining mapped work/validation pending | T9, T11, T13, T20, T26, T30, T33, T56, T57, T66, T89 |
 | INV-133 | S6 | Tasks | T89 history complete; remaining mapped work/validation pending | T9, T20, T26, T56, T57, T66, T89 |
-| INV-134 | S6 | Tasks | Planned; T85 correction form complete; T89 history complete | T9, T20, T26, T56, T57, T66, T85, T89 |
-| INV-135 | S6 | Tasks | Planned; T85 correction form complete; T89 history complete | T26, T57, T59, T66, T70, T85, T89, T94 |
-| INV-136 | S6 | Tasks | Planned; T85 correction form complete; T89 history complete | T26, T57, T59, T66, T70, T85, T89, T94 |
+| INV-134 | S6 | Tasks | T107 reversal-date proof complete; final validation pending | T9, T20, T26, T56, T57, T66, T85, T89, T107 |
+| INV-135 | S6 | Tasks | Implemented; validation pending | T26, T57, T59, T66, T70, T85, T89, T94 |
+| INV-136 | S6 | Tasks | Implemented; validation pending | T26, T57, T59, T66, T70, T85, T89, T94 |
 | INV-137 | S3 | Tasks | Planned | T49, T50, T78 |
 | INV-138 | S1 | Tasks | T92 page complete; remaining mapped work/validation pending | T42, T74, T75, T78, T92 |
 | INV-139 | S4 | Tasks | Implemented: T52, T61 and T80 | T52, T61, T80 |
@@ -665,10 +665,10 @@ O Design deverá concretizar os contratos abaixo sem ampliar o recorte de produt
 | INV-141 | S5 | Tasks | T86 cards complete; remaining mapped work/validation pending | T14, T37, T38, T39, T62, T68, T69, T72, T86 |
 | INV-142 | S5 | Tasks | T84 form complete; remaining mapped work/validation pending | T10, T58, T84 |
 | INV-143 | S8 | Tasks | Planned | T75 |
-| INV-144 | S9 | Tasks | In progress: T8 position; T85 correction form complete; T91 detail complete | T8, T43, T46, T56, T57, T85, T91 |
-| INV-145 | S7 | Tasks | In progress: T79 purchase/application and T83 expense warning complete; T87 pending; T87 list complete | T12, T38, T39, T48, T49, T50, T51, T55, T56, T57, T60, T61, T62, T63, T73, T78, T79, T83, T87, T96 |
+| INV-144 | S9 | Tasks | T104 archived-entity amendment and reactivation assertions complete; independent validation pending | T8, T43, T46, T56, T57, T85, T91, T104 |
+| INV-145 | S7 | Tasks | T108 resulting-cash proof complete; final validation pending | T12, T38, T39, T48, T49, T50, T51, T55, T56, T57, T60, T61, T62, T63, T73, T78, T79, T83, T87, T96, T108 |
 | INV-146 | S5 | Tasks | T92 page complete; remaining mapped work/validation pending | T62, T63, T86, T87, T92 |
-| INV-147 | S5 | Tasks | T92 page complete; remaining mapped work/validation pending | T49, T60, T62, T86, T87, T92 |
+| INV-147 | S5 | Tasks | T100 history and warning assertions complete; independent validation pending | T49, T60, T62, T86, T87, T92, T100 |
 | INV-148 | S8 | Tasks | T92 page complete; remaining mapped work/validation pending | T61, T73, T78, T79, T80, T81, T82, T83, T85, T92, T96 |
 
 **Coverage:** 148 requisitos mapeados para seções e evidência em [design.md](./design.md) e para as 97 tarefas de [tasks.md](./tasks.md). Design aprovado; Execute em andamento; T1–T92 e T95–T97 concluídas. IDs anteriores preservados. INV-28/32/70/77/121 revisados pela decisão explícita A11; INV-120–148 detalham os refinamentos desta discussão.

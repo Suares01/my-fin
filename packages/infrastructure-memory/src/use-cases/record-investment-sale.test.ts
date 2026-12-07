@@ -1,9 +1,11 @@
 import {
+  ArchiveLedgerAccount,
   CreateExpenseCategory,
   CreateFinancialAccount,
   CreateFinancialBook,
   CreateIncomeCategory,
   CreateInvestmentInstrument,
+  DomainEventDispatcher,
   OpenInvestmentPosition,
   RecordInvestmentSale,
 } from "@workspace/application"
@@ -134,6 +136,95 @@ function sale(fixture: Awaited<ReturnType<typeof setup>>) {
 }
 
 describe("RecordInvestmentSale", () => {
+  it("returns local diagnostic IDs without financial input in a failed command", async () => {
+    const f = await setup()
+    const result = await useCase(f).execute({
+      ...sale(f),
+      requestId: "diagnostic-sale",
+      description: "Private sale label",
+      grossProceedsMinor: "987654321",
+      quantityDelta: "11",
+    })
+    expect(result).toMatchObject({
+      ok: false,
+      error: {
+        code: "INVALID_INVESTMENT_OPERATION",
+        details: { requestId: "diagnostic-sale", positionId: "position-1" },
+      },
+    })
+    if (result.ok) throw new Error("failed command unexpectedly succeeded")
+    expect(result.error.details).toEqual({
+      requestId: "diagnostic-sale",
+      positionId: "position-1",
+    })
+    expect(JSON.stringify(result.error.details)).not.toContain(
+      "Private sale label"
+    )
+    expect(JSON.stringify(result.error.details)).not.toContain("987654321")
+  })
+
+  it("rejects a sale before the opening operation without writes", async () => {
+    const f = await setup()
+    const before = f.h.store.snapshot()
+    expect(
+      await useCase(f).execute({ ...sale(f), occurredOn: "2026-08-03" })
+    ).toMatchObject({
+      ok: false,
+      error: { code: "INVALID_INVESTMENT_OPERATION" },
+    })
+    expect(f.h.store.snapshot()).toEqual(before)
+  })
+
+  it("publishes the operation fact after commit and preserves the result if publication fails", async () => {
+    const f = await setup()
+    const observed: unknown[] = []
+    const dispatcher = new DomainEventDispatcher(f.h.clock, f.h.ids, {
+      publish(event) {
+        if (event.type !== "InvestmentOperationRecorded") return
+        observed.push({
+          event,
+          operation: f.h.store.getInvestmentOperation("operation-2" as never),
+          position: f.h.store.listInvestmentPositions()[0],
+          journal: f.h.store.listJournalEntries()[0],
+          receipt: f.h.store.getInvestmentRequest("book-1" as never, "sale-1"),
+        })
+        throw new Error("publication failed")
+      },
+    })
+    const command = new RecordInvestmentSale(
+      f.h.transactionManager,
+      dispatcher,
+      f.h.ids,
+      f.h.clock
+    )
+
+    const first = await command.execute(sale(f))
+    expect(first).toMatchObject({
+      ok: true,
+      value: { operationId: "operation-2", journalEntryIds: ["entry-1"] },
+    })
+    expect(observed).toMatchObject([
+      {
+        event: {
+          type: "InvestmentOperationRecorded",
+          bookId: "book-1",
+          aggregateId: "operation-2",
+          aggregateVersion: 0,
+          payload: { id: "operation-2", bookId: "book-1", version: 0 },
+        },
+        operation: { id: "operation-2", journalEntryId: "entry-1" },
+        position: { id: "position-1", version: 1, bookCostMinor: "600" },
+        journal: { id: "entry-1" },
+        receipt: { result: { operationId: "operation-2" } },
+      },
+    ])
+
+    expect(await command.execute(sale(f))).toEqual(first)
+    expect(observed).toHaveLength(1)
+    expect(f.h.store.listInvestmentOperations()).toHaveLength(2)
+    expect(f.h.store.listJournalEntries()).toHaveLength(1)
+  })
+
   it("records an internal partial sale with its explicit cost, units and gain", async () => {
     const f = await setup()
     expect(await useCase(f).execute(sale(f))).toMatchObject({
@@ -351,6 +442,56 @@ describe("RecordInvestmentSale", () => {
     })
   })
 
+  it.each(["archived", "system", "other book", "wrong kind"] as const)(
+    "rejects a %s category for a nonzero gain without writes",
+    async (caseName) => {
+      const f = await setup()
+      let gainCategoryId = f.gain.id
+      if (caseName === "archived") {
+        expect(
+          await new ArchiveLedgerAccount(
+            f.h.transactionManager,
+            f.h.dispatcher
+          ).execute({
+            bookId: "book-1",
+            accountId: f.gain.id,
+            expectedVersion: 0,
+          })
+        ).toMatchObject({ ok: true })
+      } else if (caseName === "system") {
+        const systemIncome = f.h.store
+          .listAccounts()
+          .find((account) => account.systemPurpose === "UNCATEGORIZED_INCOME")
+        if (systemIncome === undefined) throw new Error("fixture failed")
+        gainCategoryId = systemIncome.id
+      } else if (caseName === "other book") {
+        const otherBook = await createBook(f.h)
+        const category = await new CreateIncomeCategory(
+          f.h.transactionManager,
+          f.h.dispatcher,
+          f.h.ids
+        ).execute({
+          bookId: otherBook.id,
+          name: "Foreign gain",
+          kind: "INCOME",
+          iconKey: "chart",
+          colorHex: "10b981",
+        })
+        if (!category.ok) throw new Error("fixture failed")
+        gainCategoryId = category.value.id
+      } else gainCategoryId = f.loss.id
+
+      const before = f.h.store.snapshot()
+      expect(
+        await useCase(f).execute({ ...sale(f), gainCategoryId })
+      ).toMatchObject({
+        ok: false,
+        error: { code: "INVALID_INVESTMENT_CATEGORY" },
+      })
+      expect(f.h.store.snapshot()).toEqual(before)
+    }
+  )
+
   it("requires a valid expense category for a loss", async () => {
     const f = await setup()
     expect(
@@ -452,6 +593,43 @@ describe("RecordInvestmentSale", () => {
       version: 0,
     })
     expect(f.h.store.listInvestmentOperations()).toHaveLength(1)
+  })
+
+  it("serializes competing sales and rechecks remaining units and cost", async () => {
+    const f = await setup()
+    const first = {
+      ...sale(f),
+      requestId: "competing-sale-1",
+      quantityDelta: "6",
+      bookCostReductionMinor: "600",
+    }
+    const second = { ...first, requestId: "competing-sale-2" }
+    const [firstResult, secondResult] = await Promise.all([
+      useCase(f).execute(first),
+      useCase(f).execute(second),
+    ])
+    expect(firstResult).toMatchObject({
+      ok: true,
+      value: { positionVersion: 1 },
+    })
+    expect(secondResult).toMatchObject({
+      ok: false,
+      error: { code: "OPTIMISTIC_CONCURRENCY_FAILURE" },
+    })
+    expect(f.h.store.listInvestmentPositions()[0]).toMatchObject({
+      quantity: "4",
+      bookCostMinor: "400",
+      version: 1,
+    })
+    expect(f.h.store.listInvestmentOperations()).toHaveLength(2)
+    const beforeRetry = f.h.store.snapshot()
+    expect(
+      await useCase(f).execute({ ...second, expectedPositionVersion: 1 })
+    ).toMatchObject({
+      ok: false,
+      error: { code: "INVALID_INVESTMENT_OPERATION" },
+    })
+    expect(f.h.store.snapshot()).toEqual(beforeRetry)
   })
 
   it("replays the same sale without another operation or journal", async () => {

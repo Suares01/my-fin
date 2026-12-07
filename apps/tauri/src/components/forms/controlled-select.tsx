@@ -22,12 +22,14 @@ export function ControlledSelect<
   disabled,
   options,
   placeholder = "Selecione",
+  portalTarget = "body",
 }: ControlledFieldProps<TValues, string, TOutput> & {
   readonly options: readonly {
     readonly value: string
     readonly label: string
   }[]
   readonly placeholder?: string
+  readonly portalTarget?: "local" | "body"
 }) {
   const id = useId()
   const portalContainerRef = useRef<HTMLDivElement>(null)
@@ -73,7 +75,9 @@ export function ControlledSelect<
               </SelectTrigger>
               <SelectContent
                 alignItemWithTrigger={false}
-                container={portalContainerRef}
+                container={
+                  portalTarget === "local" ? portalContainerRef : undefined
+                }
                 onPointerDown={(event) => event.stopPropagation()}
               >
                 <SelectGroup>

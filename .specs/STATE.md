@@ -5,10 +5,11 @@
 ## Handoff
 
 - **Feature**: investments-foundation (`.specs/features/investments-foundation/`)
-- **Phase / Task**: Phase 16 / T93 gate verde; T94 é a próxima tarefa
-- **Completed**: T1–T93 e T95–T97; T93 está no commit corrente após o fechamento atômico. O ajuste autorizado de fixture anterior à T93 está em `4f2e6c8`.
-- **Evidence**: T93 registra 13 cenários de rota/shell e UAT nativa N1–N6/N8 + N7 de Investimentos com Tauri/WebKitGTK e banco isolado; detalhes em `tasks.md`. Full React 86 arquivos/1049 testes; SQLite 53/974; builds de dependências, migrações, lint/tipos SQLite, UI e app, build Vite, `git diff --check`, `validate_tasks.py` e `validate_spec.py` verdes. Nenhum teste removido/pulado. O aviso de chunk Vite >500 kB permanece.
-- **Next step**: iniciar T94 somente após confirmar o commit T93 no Git; integrar tipo/filtro/detalhe INVESTMENT em Transações, executar N7 completo e regressões nativas afetadas, gate Final e Verifier independente com sensor; rodar `validate_state.py` antes de declarar a feature pronta.
-- **Open note**: amendment da última venda total pode ser rejeitado por `assertCanAllocate` no estado CLOSED; verificar no gate final/Verifier e corrigir em tarefa própria se confirmado. A tabela de Transações mostrou data 30/09 para transferência lançada em 01/10 na UAT; verificar no trabalho de integração T94 antes de fechar.
-- **Uncommitted files**: nenhum esperado depois do commit T93; conferir `git status --short` antes de T94.
+- **Phase / Task**: Execute concluído em T126; validação independente final PASS na rodada 6.
+- **Completed**: T1–T126 implementadas e marcadas em `tasks.md`; T125 restaurou o foco dos Drawers (`a387e86`) e T126 tornou o roteiro Chromium executável diretamente (`d4690be`).
+- **Evidence**: `.specs/features/investments-foundation/validation.md` registra 148/148 ACs, gate Build/Final de 3446/3446 testes na rodada 4, seis mutações mortas e execução direta do roteiro Chromium em 360/1280 na rodada 6. WebKitGTK 2.52.6 e Tauri com cópia isolada do SQLite foram inspecionados independentemente; N1–N8 integrais permanecem documentados como UAT autoral em T93/T94. `validate_spec.py --strict`, `validate_tasks.py --strict`, `validate_state.py` e `git diff --check` retornaram zero em 2026-10-02.
+- **In-progress**: nenhum.
+- **Next step**: revisar a entrega local e decidir sobre eventual integração ou distribuição, se solicitada.
+- **Blockers**: nenhum para o fechamento local da feature; N1–N8 não foram repetidos integralmente pelo Verifier na rodada final.
+- **Uncommitted files**: nenhum após o commit de fechamento; conferir `git status --short`.
 - **Branch**: main

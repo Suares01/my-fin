@@ -1,7 +1,16 @@
+import { GetNetWorth } from "@workspace/application"
+import {
+  InvestmentOperation,
+  investmentOperationIdFromString,
+  investmentPositionIdFromString,
+} from "@workspace/domain"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 import { initializeSqliteDatabase } from "../../src/database/initialize-sqlite-database.js"
 import { SqliteInvestmentPortfolioSummary } from "../../src/queries/investments/sqlite-investment-portfolio-summary.js"
 import { SqliteInvestmentAccountQueries } from "../../src/queries/investments/sqlite-investment-account-queries.js"
+import { SqliteInsightQueries } from "../../src/queries/sqlite-insight-queries.js"
+import { SqliteFinancialBookRepository } from "../../src/repositories/sqlite-financial-book-repository.js"
+import { SqliteInvestmentOperationRepository } from "../../src/repositories/sqlite-investment-operation-repository.js"
 import { BetterSqliteDatabase } from "../support/better-sqlite-database.js"
 
 type Account = {
@@ -10,6 +19,7 @@ type Account = {
   readonly status?: "ACTIVE" | "ARCHIVED"
   readonly type?:
     | "BANK_ACCOUNT"
+    | "PAYMENT_ACCOUNT"
     | "CASH"
     | "OTHER_ASSET"
     | "INVESTMENT_ACCOUNT"
@@ -68,6 +78,28 @@ describe("SqliteInvestmentPortfolioSummary", () => {
     })
   })
 
+  it("sums signed active daily balances without other assets or archived cash", async () => {
+    await account({ id: "bank", type: "BANK_ACCOUNT" })
+    await account({ id: "payment", type: "PAYMENT_ACCOUNT" })
+    await account({ id: "cash", type: "CASH" })
+    await account({ id: "old-cash", type: "CASH", status: "ARCHIVED" })
+    await account({ id: "other", type: "OTHER_ASSET" })
+    await investmentAccount("broker")
+    await posting("bank", "100")
+    await posting("payment", "-250")
+    await posting("cash", "25")
+    await posting("old-cash", "500")
+    await posting("other", "1000")
+    await posting("broker", "700")
+
+    await expect(summary()).resolves.toMatchObject({
+      availableMinor: "-125",
+      archivedDailyAccountBalanceMinor: "500",
+      otherAssetsMinor: "1000",
+      investmentLedgerMinor: "700",
+    })
+  })
+
   it("keeps other assets outside available while retaining them in accounting net worth", async () => {
     await account({ id: "other", type: "OTHER_ASSET" })
     await posting("other", "75")
@@ -121,15 +153,119 @@ describe("SqliteInvestmentPortfolioSummary", () => {
     })
   })
 
+  it("consolidates gross valuation instead of optional net or withdrawable values", async () => {
+    await investmentAccount("broker")
+    await position({ id: "position-1", accountId: "broker", cost: "5000" })
+    await valuation({
+      positionId: "position-1",
+      gross: "5200",
+      net: "5180",
+      withdrawable: "3000",
+    })
+
+    await expect(summary()).resolves.toMatchObject({
+      positionCostMinor: "5000",
+      investmentMarketValueMinor: "5200",
+      unrealizedResultMinor: "200",
+      marketNetWorthMinor: "200",
+    })
+  })
+
+  it("preserves GetNetWorth asOf when the book has investments and valuations", async () => {
+    await account({ id: "bank", type: "BANK_ACCOUNT" })
+    await investmentAccount("broker")
+    await position({ id: "position-1", accountId: "broker", cost: "5000" })
+    await valuation({ positionId: "position-1", gross: "5200" })
+    await posting("bank", "1000", "2026-08-01")
+    await posting("broker", "5000", "2026-08-01")
+    const incomeJournalId = await posting("bank", "200", "2026-08-05")
+    await database.execute(
+      "INSERT INTO ledger_accounts (id, book_id, name, normalized_name, kind, status, system_purpose, version, icon_key, color_hex) VALUES ('income', 'book-1', 'Income', 'income', 'INCOME', 'ACTIVE', NULL, 0, 'label-dollar', '10b981')"
+    )
+    await database.execute(
+      "INSERT INTO postings (id, book_id, journal_entry_id, account_id, position, amount_minor, currency) VALUES ('posting-income', 'book-1', ?, 'income', 1, -200, 'BRL')",
+      [incomeJournalId]
+    )
+    await new SqliteInvestmentOperationRepository(database).add(
+      InvestmentOperation.restore({
+        id: investmentOperationIdFromString("income-operation"),
+        bookId: "book-1" as never,
+        positionId: investmentPositionIdFromString("position-1"),
+        type: "INCOME",
+        role: "BUSINESS",
+        occurredOn: "2026-08-05",
+        recordedAt: "2026-08-05T12:00:00.000Z",
+        sequence: "1",
+        description: "Income",
+        currency: "BRL",
+        bookCostDeltaMinor: "0",
+        grossAmountMinor: "200",
+        feesMinor: "0",
+        taxesMinor: "0",
+        netCashFlowMinor: "200",
+        cashMode: "INTERNAL_CASH",
+        categories: { incomeCategoryId: "income" },
+        positionBefore: {
+          kind: "EXISTING",
+          bookCostMinor: "5000",
+          status: "OPEN",
+          openedOn: "2026-08-01",
+          allocationEffectiveOn: "2026-08-01",
+        },
+        journalEntryId: incomeJournalId as never,
+        version: 0,
+      })
+    )
+    const netWorth = new GetNetWorth(
+      new SqliteFinancialBookRepository(database),
+      new SqliteInsightQueries(database)
+    )
+
+    await expect(
+      netWorth.execute({ bookId: "book-1", asOf: "2026-08-04" })
+    ).resolves.toMatchObject({
+      ok: true,
+      value: {
+        assetMinor: "6000",
+        liabilityMinor: "0",
+        netWorthMinor: "6000",
+        asOf: "2026-08-04",
+      },
+    })
+    await expect(
+      netWorth.execute({ bookId: "book-1", asOf: "2026-08-05" })
+    ).resolves.toMatchObject({
+      ok: true,
+      value: {
+        assetMinor: "6200",
+        liabilityMinor: "0",
+        netWorthMinor: "6200",
+        asOf: "2026-08-05",
+      },
+    })
+    await expect(summary()).resolves.toMatchObject({
+      bookNetWorthMinor: "6000",
+      unrealizedResultMinor: "200",
+      marketNetWorthMinor: "6200",
+    })
+  })
+
   it("falls back to cost when the current allocation revision has no valuation", async () => {
     await investmentAccount("broker")
     await position({
       id: "position-1",
       accountId: "broker",
       cost: "1000",
+      quantity: "20",
       revision: 2,
     })
-    await valuation({ positionId: "position-1", gross: "1200", revision: 1 })
+    await valuation({
+      positionId: "position-1",
+      gross: "1200",
+      quantity: "10",
+      unitPrice: "120",
+      revision: 1,
+    })
 
     await expect(summary()).resolves.toMatchObject({
       investmentMarketValueMinor: "1000",
@@ -410,6 +546,7 @@ describe("SqliteInvestmentPortfolioSummary", () => {
     id: string
     accountId: string
     cost: string
+    quantity?: string
     revision?: number
     status?: "OPEN" | "CLOSED"
   }) {
@@ -419,11 +556,13 @@ describe("SqliteInvestmentPortfolioSummary", () => {
       [`instrument-${input.id}`, input.id, input.id]
     )
     await database.execute(
-      "INSERT INTO investment_positions (id, book_id, investment_account_id, instrument_id, label, normalized_label, quantity_mode, quantity, book_cost_minor, currency, opened_on, closed_on, status, allocation_revision, allocation_effective_on, version) VALUES (?, 'book-1', ?, ?, NULL, '', 'AMOUNT', NULL, ?, 'BRL', '2026-08-01', ?, ?, ?, '2026-08-01', 0)",
+      "INSERT INTO investment_positions (id, book_id, investment_account_id, instrument_id, label, normalized_label, quantity_mode, quantity, book_cost_minor, currency, opened_on, closed_on, status, allocation_revision, allocation_effective_on, version) VALUES (?, 'book-1', ?, ?, NULL, '', ?, ?, ?, 'BRL', '2026-08-01', ?, ?, ?, '2026-08-01', 0)",
       [
         input.id,
         input.accountId,
         `instrument-${input.id}`,
+        input.quantity === undefined ? "AMOUNT" : "UNITS",
+        input.quantity ?? null,
         input.cost,
         status === "CLOSED" ? "2026-08-04" : null,
         status,
@@ -435,20 +574,28 @@ describe("SqliteInvestmentPortfolioSummary", () => {
     id?: string
     positionId: string
     gross: string
+    quantity?: string
+    unitPrice?: string
+    net?: string
+    withdrawable?: string
     revision?: number
     sequence?: number
     valuedOn?: string
   }) {
     const sequence = input.sequence ?? 1
     await database.execute(
-      "INSERT INTO investment_valuations (id, book_id, position_id, allocation_revision, valued_at, valued_on, recorded_at, record_sequence, source, quantity, unit_price, currency, gross_value_minor, net_value_minor, withdrawable_value_minor) VALUES (?, 'book-1', ?, ?, '2026-08-04T10:00:00.000Z', ?, '2026-08-04T11:00:00.000Z', ?, 'MANUAL', NULL, NULL, 'BRL', ?, NULL, NULL)",
+      "INSERT INTO investment_valuations (id, book_id, position_id, allocation_revision, valued_at, valued_on, recorded_at, record_sequence, source, quantity, unit_price, currency, gross_value_minor, net_value_minor, withdrawable_value_minor) VALUES (?, 'book-1', ?, ?, '2026-08-04T10:00:00.000Z', ?, '2026-08-04T11:00:00.000Z', ?, 'MANUAL', ?, ?, 'BRL', ?, ?, ?)",
       [
         input.id ?? `valuation-${sequence}`,
         input.positionId,
         input.revision ?? 1,
         input.valuedOn ?? "2026-08-04",
         sequence,
+        input.quantity ?? null,
+        input.unitPrice ?? null,
         input.gross,
+        input.net ?? null,
+        input.withdrawable ?? null,
       ]
     )
   }
@@ -470,5 +617,6 @@ describe("SqliteInvestmentPortfolioSummary", () => {
       "INSERT INTO postings (id, book_id, journal_entry_id, account_id, position, amount_minor, currency) VALUES (?, 'book-1', ?, ?, 0, ?, 'BRL')",
       [`posting-${entryId}`, entryId, accountId, amount]
     )
+    return entryId
   }
 })

@@ -1,11 +1,17 @@
 import { readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
+import { fileURLToPath } from "node:url"
 import * as api from "./index.js"
-import { describe, expect, it } from "vitest"
+import { describe, expect, expectTypeOf, it } from "vitest"
 import type {
   ApplicationEventType,
   CategoryDto,
   CreateCategoryCommand,
+  InvestmentInstrumentRepository,
+  InvestmentOperationRepository,
+  InvestmentPositionRepository,
+  InvestmentValuationStore,
+  LedgerAccountRepository,
 } from "./index.js"
 
 function sourceFiles(directory: string): readonly string[] {
@@ -95,5 +101,68 @@ describe("application public query API", () => {
       .join("\n")
 
     expect(applicationSource).not.toContain(forbiddenPackage)
+  })
+
+  it("keeps investment domain and application contracts free of external providers", () => {
+    const packageRoot = new URL("../", import.meta.url)
+    const domainRoot = new URL("../../domain/", import.meta.url)
+    const applicationManifest = JSON.parse(
+      readFileSync(new URL("package.json", packageRoot), "utf8")
+    ) as { dependencies?: Record<string, string> }
+    const domainManifest = JSON.parse(
+      readFileSync(new URL("package.json", domainRoot), "utf8")
+    ) as { dependencies?: Record<string, string> }
+    expect(Object.keys(domainManifest.dependencies ?? {})).toEqual([])
+    expect(Object.keys(applicationManifest.dependencies ?? {})).toEqual([
+      "@workspace/domain",
+    ])
+
+    const sources = [
+      ...sourceFiles(fileURLToPath(new URL("src/", domainRoot))),
+      ...sourceFiles(fileURLToPath(new URL("src/", packageRoot))),
+    ]
+    for (const path of sources) {
+      const content = readFileSync(path, "utf8")
+      expect(content, path).not.toMatch(
+        /\b(?:pluggy|belvo|provider(?:Id|Token|Credential)?|credentials?|accessToken|apiKey|clientSecret)\b/i
+      )
+    }
+  })
+
+  it("exposes investment lifecycle commands without public hard-delete paths", () => {
+    expect(api.SetInvestmentInstrumentStatus).toBeTypeOf("function")
+    expect(api.ArchiveLedgerAccount).toBeTypeOf("function")
+    expect(api.ReverseInvestmentOperation).toBeTypeOf("function")
+    expect(api.AmendInvestmentOperation).toBeTypeOf("function")
+    expect(
+      Object.keys(api).filter(
+        (name) =>
+          /^(?:delete|remove|destroy|erase|purge)/i.test(name) &&
+          /(?:investment|position|valuation|instrument|account)/i.test(name)
+      )
+    ).toEqual([])
+    expectTypeOf<keyof LedgerAccountRepository>().toEqualTypeOf<
+      "findById" | "findBySystemPurpose" | "existsWithName" | "add" | "save"
+    >()
+    expectTypeOf<keyof InvestmentInstrumentRepository>().toEqualTypeOf<
+      "findById" | "existsWithIdentifier" | "add" | "save"
+    >()
+    expectTypeOf<keyof InvestmentPositionRepository>().toEqualTypeOf<
+      | "findById"
+      | "hasAnyForAccount"
+      | "hasAnyForInstrument"
+      | "hasOpenForAccount"
+      | "hasOpenForInstrument"
+      | "add"
+      | "save"
+    >()
+    expectTypeOf<keyof InvestmentOperationRepository>().toEqualTypeOf<
+      | "findById"
+      | "findLastEffective"
+      | "findOwnerOfJournal"
+      | "add"
+      | "saveLineage"
+    >()
+    expectTypeOf<keyof InvestmentValuationStore>().toEqualTypeOf<"append">()
   })
 })

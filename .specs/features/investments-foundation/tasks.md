@@ -181,6 +181,24 @@ T84 -> T85 -> T86 -> T87 -> T88
 T89 -> T90 -> T91 -> T92 -> T93 -> T94
 ```
 
+### Phase 17: Reparos da validação independente
+
+```text
+T94 -> T98 -> T99 -> T100
+```
+
+### Phase 18: Asserções parciais da segunda validação
+
+```text
+T100 -> T101 -> T102 -> T103 -> T104
+```
+
+### Phase 19: Critérios remanescentes da auditoria
+
+```text
+T104 -> T105 -> T106 -> T107 -> T108 -> T109 -> T110 -> T111 -> T112 -> T113 -> T114 -> T115 -> T116 -> T117 -> T118 -> T119 -> T120 -> T121 -> T122 -> T123 -> T124 -> T125 -> T126
+```
+
 ### Phase Execution Map
 
 Transições entre fases, também dependências explícitas:
@@ -3686,13 +3704,572 @@ Revisão reversa: os 6 cenários Memory novos cobrem read-only, journal opcional
 
 **Done when**:
 
-- [ ] Exibir tipo/filtro/detalhe INVESTMENT e vínculo ao detalhe, ocultar edição genérica e preservar busca/paginação/menus; renderizar receitas/despesas mistas do read model sem recalcular por linha. Revalidar N7 e caminhos nativos afetados, rodar Final e manter toda evidência de T93 válida no estado final.
-- [ ] Escrever/atualizar no mesmo commit pelo menos 14 cenários distintos dos ACs acima; conferir todos os ramos/fixtures aplicáveis da matriz, registrar contagem antes/depois e evidência por requisito.
-- [ ] Gate `Full React + Build + Final + Native afetado` passa; revisão de adequação e rastreabilidade atualizadas antes do commit.
+- [x] Exibir tipo/filtro/detalhe INVESTMENT e vínculo ao detalhe, ocultar edição genérica e preservar busca/paginação/menus; renderizar receitas/despesas mistas do read model sem recalcular por linha. Revalidar N7 e caminhos nativos afetados, rodar Final e manter toda evidência de T93 válida no estado final.
+- [x] Escrever/atualizar no mesmo commit pelo menos 14 cenários distintos dos ACs acima; conferir todos os ramos/fixtures aplicáveis da matriz, registrar contagem antes/depois e evidência por requisito.
+- [x] Gate `Full React + Build + Final + Native afetado` passa; revisão de adequação e rastreabilidade atualizadas antes do commit.
+
+**Evidência T94 (2026-10-01):** Antes: React 86 arquivos/1049 testes; Application 28/259. Depois: React 86/1066 (+17) e Application 28/261 (+2), 19 cenários novos no mesmo commit. Nenhum teste removido ou pulado. Full Cross passou: Memory 55/638, SQLite 53/974, migrações e adapter Tauri 3/63; Full React 86/1066; Domain 20/404 e Application 28/261. Lint, tipos e builds de Domain/Application/Memory/SQLite/adapter Tauri/app, Vite e `git diff --check` passaram. O aviso Vite de chunk acima de 500 kB permanece. O teste antigo de calendário foi estabilizado no commit separado `4f2e6c8`. A data civil da transferência de 01/10/2026 agora aparece em 01/10/2026 após `parseISO`.
+
+**Native N7 completo, banco isolado Tauri/WebKitGTK:** Em 360px, o filtro Investimento quebra para segunda linha e fica selecionável; a tabela rola internamente até o menu especializado, sem transbordamento horizontal da página. Em 1280px, cartões, filtros e tabela mantêm ações acessíveis; valores agregados exatos acima de int64 quebram linha sem corte. Filtro Investimento + busca por “Resgate” retornou três linhas e resumo com contagem três. Uma venda parcial ativa em 01/10/2026, custo R$ 1.000, bruto R$ 1.100, taxa R$ 10 e imposto R$ 5, confirmou fluxo R$ 1.085; em Transações, a receita aumentou R$ 100, a despesa passou a R$ 15 e a contagem a 11. A linha “UAT mixed sale” mostra +R$ 1.085, e o detalhe mostra Receita Rendimento R$ 100 e Despesa Encargos R$ 15, além do vínculo à posição, sem edição/cancelamento genérico. O menu abriu por Enter, fechou por Escape e devolveu foco ao acionador. O vínculo da linha abriu a posição correspondente em Investimentos. A reconstrução dos packages durante a UAT recarregou o Tauri e fechou seu actor SQLite; a instância foi reiniciada antes das verificações finais, sem mudança no banco isolado. N1–N6/N8 e Investimentos de N7 permanecem documentados em T93; Full Cross e a retomada nativa validaram os caminhos afetados por T94.
+
+**Adequação A — requisito e efeito observável:**
+
+| Critério | Asserção `file:line` | Resultado da spec | Coberto |
+| --- | --- | --- | --- |
+| INV-67/102, acesso e identidade | `transaction-table.test.tsx:82-83` badge Investimento sem primeira categoria; `:134-140` link da posição e nenhum menu genérico; `transaction-row-details.test.tsx:123-136` link e ações genéricas ausentes | Operação mista é identificada e corrigida pelo fluxo especializado | Sim, mais Native |
+| INV-103, resumo misto | `transaction-summary.test.tsx:87-95` receita R$ 10, despesa R$ 12, contagem 1; `transaction-row-details.test.tsx:114-117` ambas as parcelas | Read model conserva receita e despesa da mesma operação uma vez cada | Sim, mais Native R$ 100/R$ 15 |
+| INV-98/104, filtro e paginação | `journal-chain-filters.test.ts:93-108` INVESTMENT aceito em lista e resumo; `transaction-filters.test.tsx:79-110` Todos e investimento selecionado; `transactions-page.test.tsx:199-207` cursor passado à tabela | Consultas e resumo seguem filtros, busca e paginação do livro | Sim, mais Native |
+| INV-110/112, teclado e viewport | `transaction-table.test.tsx:129-140` menu só com ação especializada; `transaction-filters.tsx:146` grupo flexível | Menu/filtros acessíveis em 360px/1280px e foco recuperado | Sim em Native |
+| INV-31/45/63/64/68/69/135/136, regressão contábil/correção | `transaction-table.test.tsx:143-161` investimento cancelado conserva acesso especializado e bloqueio de fluxo genérico; gates Domain/Memory/SQLite verdes | Operações sem journal e reversões continuam no domínio/read model existente | Sim, escopo de T94 é apresentação; provas contábeis anteriores preservadas |
+| INV-109, erro acionável | `transaction-summary.test.tsx:113-130` retry explícito; `transactions-page.test.tsx:346-364` recuperação da carga de detalhe | Falha mantém caminho de recuperação | Sim; N8 em T93 |
+
+**Adequação C — 19 cenários novos, todos necessários:** `transaction-filters.test.tsx:79-110` contém três cenários de default, seleção e estado pressionado (INV-98/102); `transaction-table.test.tsx:80-161` contém oito de identidade mista, sinais negativo/zero/positivo, data civil, menu especializado ativo/cancelado e guarda do fluxo genérico (INV-67/102/110); `transaction-row-details.test.tsx:100-146` contém cinco de valores exatos, ambas parcelas, vínculo e bloqueio genérico ativo/cancelado (INV-67/103); `transaction-summary.test.tsx:72-96` contém um de agregado misto (INV-103); `journal-chain-filters.test.ts:93-108` contém dois de codec de lista/resumo (INV-98/104). Nenhum caso é apenas contagem de chamadas: as asserções verificam tipo, sinal, moeda, data, valor, href, ausência de ação ou saída normalizada. **Adequação B–D:** cenários derivam dos ACs e do Done when; suítes co-localizadas seguem a matriz React/Application, e o gate nativo valida layout/foco que jsdom não mede. **Adequacy verdict:** PASS para T94; Verifier independente e sensor seguem após o commit final.
 
 **Tests**: integration (React); testes acompanham o componente nesta tarefa.
 **Gate**: Full React + Build + Final + Native afetado
 **Commit**: `feat(investments-ui): integração visual com transações`
+
+### T98: Corrigir amendment da última venda total fechada
+
+**What**: Permitir a substituição da última SALE/REDEMPTION efetiva quando a própria saída total deixou a posição CLOSED, mantendo a exigência de carteira e instrumento ativos.
+**Where**: `packages/application/src/investments/operations/amend-investment-operation.ts`; teste de use case Memory co-localizado.
+**Depends on**: T94 e `validation.md` rodada 1 (INV-61 FAIL).
+**Requirement**: INV-61, INV-63, INV-64, INV-65, INV-68, INV-69, INV-128, INV-129.
+
+**Done when**:
+
+- [x] Corrigir a última saída total para substituição parcial que reabre posição e para substituição total que permanece CLOSED; conferir original, reversão, substituta, postings e revision sem efeito duplicado.
+- [x] Preservar a guarda de conta/instrumento ativo e as rejeições existentes para operação não corrigível; registrar evidência e adequação.
+- [x] Gate `Full Cross + Build` passa antes do commit atômico.
+
+**Evidência T98 (2026-10-01):** `investment-position.test.ts:276-303` verifica substituição de saída total com estado final fechado, `closedOn` da substituta, versão 2 e allocationRevision preservada em 2. `amend-investment-operation.test.ts:180-300` acrescenta dois cenários de integração: saída total CLOSED → substituta parcial OPEN/custo 500/quantidade 5/revisão 3, e saída total CLOSED → substituta total CLOSED/custo 0/quantidade 0/revisão 2. Asserções cobrem vínculo original/reversão/substituta, journals e soma líquida de postings da receita (-100/-200 minor respectivamente). A guarda continua a chamar `assertCanReopen`, que exige conta e instrumento ativos; os testes existentes de não corrigível e CAS seguiram verdes. Antes: Domain 404, Memory 638; depois: Domain 405 (+1), Memory 640 (+2). Full Cross + Build verde: Domain 405, Application 261, Memory 640, SQLite 974, adapter Tauri 63; migrações, lint, tipos, builds e `git diff --check` verdes. **Adequacy verdict:** PASS para INV-61/128/129 nesta tarefa; nova verificação independente ainda pendente.
+
+**Tests**: unit (Domain) e integration (Memory).
+**Gate**: Full Cross + Build
+**Commit**: `fix(investments): corrigir última venda total fechada`
+
+### T99: Provar preservação de saldo no backfill financeiro
+
+**What**: Fortalecer o fixture migratório com saldo anterior não zero para ASSET e LIABILITY e comparar postings/saldos após o backfill v5.
+**Where**: `packages/infrastructure-sqlite/tests/migrations/investment-migrations.test.ts`.
+**Depends on**: T98 e `validation.md` rodada 1 (INV-05/06 GAP).
+**Requirement**: INV-05, INV-06.
+
+**Done when**:
+
+- [x] Teste demonstra saldos não zero antes/depois da migração, perfis corretos e postings históricos idênticos.
+- [x] Gate `Full SQLite + Build` passa antes do commit atômico.
+
+**Evidência T99 (2026-10-01):** `investment-migrations.test.ts:88-149` insere journal histórico balanceado antes da v5 com ASSET ativo +1000, ASSET arquivado +200 e LIABILITY -300 minor, afirma saldos não zero, executa migração e compara os mesmos postings e saldos. O mesmo cenário exige perfis OTHER_ASSET/OTHER_LIABILITY e versão 7 preservada. Teste existente fortalecido, sem alteração de contagem: SQLite 53 arquivos/974 testes antes e depois. Full SQLite + Build verde: Domain/Application/Memory builds, SQLite 974/974, migrações, lint, tipos, SQLite build e `git diff --check`. **Adequacy verdict:** PASS para a cláusula de saldo em INV-05/06; re-verificação independente pendente.
+
+**Tests**: integration (SQLite migration).
+**Gate**: Full SQLite + Build
+**Commit**: `test(investments): provar saldos no backfill financeiro`
+
+### T100: Provar histórico preservado ao remover aviso de caixa
+
+**What**: Completar a asserção de INV-147 para provar que a retirada do aviso não altera operações persistidas ou lineage.
+**Where**: teste de integração do resumo patrimonial e/ou use case de saldo inicial.
+**Depends on**: T99 e `validation.md` rodada 1 (INV-147 GAP).
+**Requirement**: INV-147.
+
+**Done when**:
+
+- [x] Fixture com caixa negativo e atualização que o torna não negativo confirma aviso removido e operações históricas idênticas.
+- [x] Gate do package afetado + Build passa antes do commit atômico.
+
+**Evidência T100 (2026-10-01):** `investment-cash-warnings.test.ts:210-212` afirma caixa inicial -1000; `:226` exige ausência de aviso após saldo inicial +1000; `:234-239` afirma caixa 0, operações e posição (incluindo histórico) idênticas e um journal novo. `investment-portfolio-summary.test.tsx:227-254` confirma que a UI retira o aviso quando recebe o resumo atualizado. Memory 55 arquivos/640 testes antes e depois; React focado 1 arquivo/17 testes. Full Memory + Build passou: builds Domain/Application/Memory, 640/640 testes, lint, tipos e `git diff --check`. **Adequacy verdict:** PASS para as cláusulas de INV-147; re-verificação independente pendente.
+
+**Tests**: integration (Memory) e apresentação (React), conforme a costura.
+**Gate**: Full Memory + Build
+**Commit**: `test(investments): preservar histórico ao ajustar caixa`
+
+### T101: Provar soma assinada do disponível
+
+**What**: Completar a fixture do resumo SQLite para incluir PAYMENT_ACCOUNT ativo e saldo disponível negativo sem misturar carteira, outros ativos ou conta diária arquivada.
+**Where**: `packages/infrastructure-sqlite/tests/queries/sqlite-investment-portfolio-summary.test.ts`.
+**Depends on**: T100 e `validation.md` rodada 2 (INV-09 GAP).
+**Requirement**: INV-09.
+
+**Done when**:
+
+- [x] Teste afirma soma exata de BANK_ACCOUNT, PAYMENT_ACCOUNT e CASH ativos com sinal preservado, excluindo tipos fora do disponível.
+- [x] Gate `Full SQLite + Build` passa antes do commit atômico.
+
+**Evidência T101 (2026-10-01):** `sqlite-investment-portfolio-summary.test.ts:73-84` semeia BANK +100, PAYMENT -250, CASH +25, CASH arquivado +500, OTHER_ASSET +1000 e carteira +700. `:86-91` exige `availableMinor: "-125"`, arquivado `500`, outros ativos `1000` e carteira `700`. Essa asserção prova a soma assinada e a exclusão dos três tipos fora do disponível; todos os campos mapeiam a INV-09/10. SQLite passou de 974 para 975 testes em 53 arquivos. Full SQLite + Build verde: builds Domain/Application/Memory/SQLite, 975/975 testes, migrações, lint, tipos e `git diff --check`. **Adequacy verdict:** PASS para INV-09 nesta tarefa; re-verificação independente pendente.
+
+**Tests**: integration (SQLite query).
+**Gate**: Full SQLite + Build
+**Commit**: `test(investments): provar soma assinada do disponível`
+
+### T102: Provar atomicidade da correção com journal
+
+**What**: Injetar falha tardia no amendment e afirmar que operação original, posição e journal permanecem idênticos após rollback.
+**Where**: `packages/infrastructure-memory/src/use-cases/amend-investment-operation.test.ts`.
+**Depends on**: T101 e `validation.md` rodada 2 (INV-65 GAP).
+**Requirement**: INV-65, INV-75.
+
+**Done when**:
+
+- [x] Fixture com operação que possui journal falha após tentativa de persistência e compara operações, posição, journals e recibo com snapshots anteriores.
+- [x] Gate `Full Memory + Build` passa antes do commit atômico.
+
+**Evidência T102 (2026-10-01):** `amend-investment-operation.test.ts:688-708` injeta falha após cada uma das oito escritas do amendment com journal e exige `UNEXPECTED_ERROR`; `:721-726` compara posição, operações/lineage e journals/postings completos com snapshots anteriores e exige ausência do recibo. O teste já afirmava posição 6/600, original sem `replacedBy` e journal inicial, preservado sem enfraquecimento. O sucesso com journal, reversão e substituição é afirmado em `:142-174`. Memory 55 arquivos/640 testes antes e depois; Full Memory + Build verde com lint, tipos, builds e `git diff --check`. **Adequacy verdict:** PASS para atomicidade INV-65/75 neste caso; re-verificação independente pendente.
+
+**Tests**: integration (Memory transaction).
+**Gate**: Full Memory + Build
+**Commit**: `test(investments): provar rollback da correção contábil`
+
+### T103: Provar publicação de fatos após commit
+
+**What**: Provar que um comando de investimento publica payload completo apenas depois do commit, inclusive quando o publisher falha.
+**Where**: testes de use case de investimento e executor transacional.
+**Depends on**: T102 e `validation.md` rodada 2 (INV-81 GAP).
+**Requirement**: INV-80, INV-81.
+
+**Done when**:
+
+- [x] Teste observa no publisher o estado persistido e o payload de tipo, bookId, aggregateId e aggregateVersion; falha de publicação preserva resultado e retry sem duplicação.
+- [x] Gate `Full Memory + Build` passa antes do commit atômico.
+
+**Evidência T103 (2026-10-01):** `record-investment-sale.test.ts:141-151` captura operação, posição, journal e recibo persistidos dentro do callback do publisher e injeta falha; `:161-180` exige sucesso, envelope `InvestmentOperationRecorded` com bookId/aggregateId/aggregateVersion e estado committed completo; `:182-185` exige retry idêntico sem segunda publicação, operação ou journal. O teste mapeia INV-80/81 e exercita a costura real do comando, não apenas o executor genérico. Memory 640→641 testes em 55 arquivos. Full Memory + Build verde com lint, tipos, builds e `git diff --check`. **Adequacy verdict:** PASS para INV-80/81 nesta costura; re-verificação independente pendente.
+
+**Tests**: integration (Memory command and dispatcher).
+**Gate**: Full Memory + Build
+**Commit**: `test(investments): provar publicação após commit`
+
+### T104: Provar correção após reativação explícita
+
+**What**: Cobrir a tentativa de correção que reabre posição com conta ou instrumento arquivado e repetir após reativação explícita.
+**Where**: `packages/infrastructure-memory/src/use-cases/amend-investment-operation.test.ts`.
+**Depends on**: T103 e `validation.md` rodada 2 (INV-144 GAP).
+**Requirement**: INV-144.
+
+**Done when**:
+
+- [x] Teste afirma INVESTMENT_ENTITY_NOT_ACTIVE sem mudanças quando conta/instrumento está arquivado e sucesso após reativação, preservando o mesmo ID.
+- [x] Gate `Full Memory + Build` passa antes do commit atômico.
+
+**Evidência T104 (2026-10-01):** `amend-investment-operation.test.ts:257-300` fecha posição por venda total sem journal e arquiva conta ou instrumento por comando real, afirmando mesmo ID/status/version; `:303-308` exige `INVESTMENT_ENTITY_NOT_ACTIVE` e snapshot integral intacto em ambos os casos; `:310-357` reativa explicitamente o mesmo cadastro, repete o amendment e exige lineage da substituição e posição OPEN com 5 unidades/custo 500/`closedOn` ausente. Memory 641→643 testes em 55 arquivos. Full Memory + Build verde com lint, tipos, builds e `git diff --check`. **Adequacy verdict:** PASS para INV-144; re-verificação independente pendente.
+
+**Tests**: integration (Memory command).
+**Gate**: Full Memory + Build
+**Commit**: `test(investments): provar correção após reativação`
+
+### T105: Provar consolidação pelo bruto da avaliação
+
+**What**: Reproduzir o exemplo exato de INV-54 na consulta SQLite, com bruto, líquido e resgatável diferentes, e afirmar o total consolidado e o resultado não realizado.
+**Where**: `packages/infrastructure-sqlite/tests/queries/sqlite-investment-portfolio-summary.test.ts`.
+**Depends on**: T104 e `validation.md` rodada 2 (INV-54 NÃO ATESTADO).
+**Requirement**: INV-54.
+
+**Done when**:
+
+- [x] Posição de custo 5000 e avaliação bruto 5200/líquido 5180/resgatável 3000 consolida 5200 e resultado não realizado 200, sem substituir o bruto pelos campos opcionais.
+- [x] Gate `Full SQLite + Build` passa antes do commit atômico.
+
+**Evidência T105 (2026-10-01):** `sqlite-investment-portfolio-summary.test.ts:147-155` grava a avaliação do exemplo normativo com custo 5000, bruto 5200, líquido 5180 e resgatável 3000; `:157-162` exige custo 5000, valor consolidado 5200, resultado não realizado 200 e patrimônio avaliado 200 neste livro isolado. A fixture SQLite passa a aceitar valores opcionais sem afetar os demais casos. SQLite 975→976 testes em 53 arquivos. Full SQLite + Build verde com migrações, lint, tipos, builds e `git diff --check`. **Adequacy verdict:** PASS para INV-54 nesta tarefa; re-verificação independente pendente.
+
+**Tests**: integration (SQLite query).
+**Gate**: Full SQLite + Build
+**Commit**: `test(investments): provar consolidação pelo bruto`
+
+### T106: Impedir operações retrodatadas na posição
+
+**What**: Exigir data da nova operação igual ou posterior à última operação efetiva da posição dentro da transação, preservando empate por sequência persistida.
+**Where**: comandos de compra, venda, rendimento, despesa e amortização em `packages/application/src/investments/operations/` e testes Memory dos comandos afetados.
+**Depends on**: T105 e `validation.md` rodada 2 (INV-72 NÃO ATESTADO; defeito reproduzido na auditoria).
+**Requirement**: INV-72.
+
+**Done when**:
+
+- [x] Teste demonstra que os cinco comandos rejeitam data anterior à última operação efetiva sem qualquer gravação, enquanto data igual é aceita com sequência posterior.
+- [x] Guarda usa a leitura transacional da última operação efetiva, após CAS da posição e antes dos efeitos.
+- [x] Gate `Full Cross + Build` passa antes do commit atômico.
+
+**Evidência T106 (2026-10-01):** Antes da correção, cinco testes focados falharam porque compra, venda, rendimento, despesa e amortização retornavam `{ok:true}` para `occurredOn` anterior à abertura. Após a guarda, `record-investment-{purchase,sale,income,expense,amortization}.test.ts` exigem `INVALID_INVESTMENT_OPERATION` e snapshot integral intacto em cada caso; `record-investment-purchase.test.ts:99-126` prova também data posterior à abertura porém anterior à última operação efetiva, e empate no dia 04 com sequências persistidas 2 e 3. `assert-operation-date-order.ts:11-19` lê `findLastEffective` na transação após CAS e antes dos efeitos; os cinco comandos chamam a mesma guarda. Testes existentes de ordenação por sequência SQLite permanecem verdes. Memory 643→649 testes em 55 arquivos. Full Cross + Build verde: Domain 405, Application 261, Memory 649, SQLite 976, adapter Tauri 63; migrações, lint, tipos, builds e `git diff --check`. **Adequacy verdict:** PASS para INV-72 nesta tarefa; re-verificação independente pendente.
+
+**Tests**: integration (Memory), regressão de ordenação (SQLite existente).
+**Gate**: Full Cross + Build
+**Commit**: `fix(investments): rejeitar operação retrodatada`
+
+### T107: Provar datas distintas na correção contábil
+
+**What**: Exercitar a data da operação anterior, do original, da substituta e o instante real da correção no mesmo fluxo de amendment.
+**Where**: `packages/infrastructure-memory/src/use-cases/amend-investment-operation.test.ts`.
+**Depends on**: T106 e `validation.md` rodada 2 (INV-73 NÃO ATESTADO).
+**Requirement**: INV-73, INV-134.
+
+**Done when**:
+
+- [x] Substituta anterior à operação efetiva precedente é rejeitada sem gravar; substituta na janela válida é aceita.
+- [x] Reversões da operação e do journal conservam a data do original; `recordedAt` da correção conserva o instante real distinto.
+- [x] Gate `Full Memory + Build` passa antes do commit atômico.
+
+**Evidência T107 (2026-10-01):** `amend-investment-operation.test.ts` abre em 01/08, vende em 03/08 e tenta substituir em 31/07: o comando retorna `INVALID_INVESTMENT_OPERATION` e o snapshot integral fica idêntico. A substituição válida em 02/08 gera reversões da operação e do journal com `occurredOn` de 03/08 e `recordedAt` de 05/08 09:30Z; operação e journal substitutos ficam em 02/08 com o mesmo instante de gravação. Memory 649→650 testes em 55 arquivos. Full Memory + Build verde: builds Domain/Application/Memory, 650/650 testes, lint, tipos e `git diff --check`. **Adequacy verdict:** PASS para INV-73/134 nesta tarefa; re-verificação independente pendente.
+
+**Tests**: integration (Memory command).
+**Gate**: Full Memory + Build
+**Commit**: `test(investments): provar datas da correção contábil`
+
+### T108: Provar concorrência sobre quantidade e caixa
+
+**What**: Enviar dois comandos de venda e dois de compra simultaneamente com a mesma versão observada e verificar o estado resultante da posição e do caixa.
+**Where**: testes co-localizados dos comandos de compra e venda em `packages/infrastructure-memory/src/use-cases/`.
+**Depends on**: T107 e `validation.md` rodada 2 (INV-77 NÃO ATESTADO).
+**Requirement**: INV-77, INV-76, INV-145.
+
+**Done when**:
+
+- [x] Vendas concorrentes da mesma quantidade inicial não duplicam consumo; retry com versão atual rejeita quantidade/custo acima do remanescente sem gravar.
+- [x] Compras concorrentes recalculam o aviso de caixa sobre o saldo confirmado após retry com versão atual; conflito não cria operação.
+- [x] Gate `Full Memory + Build` passa antes do commit atômico.
+
+**Evidência T108 (2026-10-01):** `record-investment-sale.test.ts` disputa duas vendas de 6 unidades/custo 600 sobre posição 10/1000. A primeira confirma 4/400, a segunda retorna `OPTIMISTIC_CONCURRENCY_FAILURE`; retry com versão 1 retorna `INVALID_INVESTMENT_OPERATION` e conserva snapshot integral. `record-investment-purchase.test.ts` disputa duas compras de 2/200, exige conflito da segunda sem nova operação e, no retry com versão atual, confirma posição 14/1400 com aviso de caixa atualizado de -1200 para -1400, ambos contendo ID da carteira. Memory 650→652 testes em 55 arquivos. Full Memory + Build verde: builds Domain/Application/Memory, 652/652 testes, lint, tipos e `git diff --check`. **Adequacy verdict:** PASS para INV-77 nesta costura; re-verificação independente pendente.
+
+**Tests**: integration (Memory concurrent commands).
+**Gate**: Full Memory + Build
+**Commit**: `test(investments): provar concorrência de operações`
+
+### T109: Provar transferência sem alocação ou categoria
+
+**What**: Fortalecer a transferência entre carteiras para demonstrar que só os saldos financeiros mudam.
+**Where**: `packages/infrastructure-memory/src/use-cases/investment-cash-warnings.test.ts`.
+**Depends on**: T108 e `validation.md` rodada 2 (INV-31 NÃO ATESTADO).
+**Requirement**: INV-31.
+
+**Done when**:
+
+- [x] Transferência de 100 entre duas carteiras preserva posições e operações, com apenas dois postings financeiros opostos e caixas resultantes exatos.
+- [x] Gate `Full Memory + Build` passa antes do commit atômico.
+
+**Evidência T109 (2026-10-01):** `investment-cash-warnings.test.ts` já exige caixa -1100 na origem e -900 no destino após transferência de 100. O teste agora compara posições e operações antes/depois e exige um único journal com postings -100/+100 apenas nas duas contas de investimento; não há categoria de receita/despesa. Memory permanece 652 testes em 55 arquivos. Full Memory + Build verde: builds Domain/Application/Memory, 652/652 testes, lint, tipos e `git diff --check`. **Adequacy verdict:** PASS para INV-31 nesta costura; re-verificação independente pendente.
+
+**Tests**: integration (Memory transfer).
+**Gate**: Full Memory + Build
+**Commit**: `test(investments): provar transferência sem alocação`
+
+### T110: Provar despesas opcionais da compra interna
+
+**What**: Exercitar a linha da matriz contábil de compra com caixa interno e taxa/imposto informados no comando real.
+**Where**: `packages/infrastructure-memory/src/use-cases/record-investment-purchase.test.ts`.
+**Depends on**: T109 e `validation.md` rodada 2 (INV-29 NÃO ATESTADO).
+**Requirement**: INV-29.
+
+**Done when**:
+
+- [x] Compra interna de 200 com taxa 10 e imposto 5 eleva custo e unidades apenas pelo principal, grava journal de despesas -15/+10/+5 e fluxo líquido -215.
+- [x] Compra interna sem despesas continua sem journal; aviso de caixa usa estado resultante.
+- [x] Gate `Full Memory + Build` passa antes do commit atômico.
+
+**Evidência T110 (2026-10-01):** `record-investment-purchase.test.ts` agora afirma no comando real compra interna de 200, taxa 10 e imposto 5: custo 1200 e 12 unidades, operação com `bookCostDeltaMinor: "200"` e `netCashFlowMinor: "-215"`, journal único com postings -15 na carteira, +10/+5 nas categorias e aviso de caixa -1215. O caso anterior sem despesas continua a exigir `journalEntryIds: []`. Memory 652→653 testes em 55 arquivos. Full Memory + Build verde: builds Domain/Application/Memory, 653/653 testes, lint, tipos e `git diff --check`. **Adequacy verdict:** PASS para a linha interna de INV-29; re-verificação independente pendente.
+
+**Tests**: integration (Memory purchase).
+**Gate**: Full Memory + Build
+**Commit**: `test(investments): provar despesas da compra interna`
+
+### T111: Provar descarte de preço unitário de revisão antiga
+
+**What**: Fortalecer o fallback da consulta patrimonial com uma avaliação anterior que contenha preço unitário e quantidade distintos da posição atual.
+**Where**: `packages/infrastructure-sqlite/tests/queries/sqlite-investment-portfolio-summary.test.ts`.
+**Depends on**: T110 e `validation.md` rodada 2 (INV-130 NÃO ATESTADO).
+**Requirement**: INV-130.
+
+**Done when**:
+
+- [x] Posição na revisão 2 com quantidade 20 e custo 1000 ignora avaliação da revisão 1 com quantidade 10, unitPrice 120 e bruto 1200.
+- [x] Sem avaliação aplicável à revisão 2, o resumo permanece em custo 1000, resultado não realizado 0 e zero posições avaliadas.
+- [x] Gate `Full SQLite + Build` passa antes do commit atômico.
+
+**Evidência T111 (2026-10-01):** `sqlite-investment-portfolio-summary.test.ts` agora grava posição UNITS com 20 unidades na revisão 2 e avaliação antiga da revisão 1 com 10 unidades, `unit_price=120` e bruto 1200. A consulta retorna valor consolidado 1000, resultado não realizado 0, `valuedPositionCount=0` e intervalo de avaliação nulo. O helper permite quantidade/preço apenas quando informados. SQLite permanece 976 testes em 53 arquivos. Full SQLite + Build verde: builds Domain/Application/Memory/SQLite, 976/976 testes, migrações, lint, tipos e `git diff --check`. **Adequacy verdict:** PASS para INV-130 nesta costura; re-verificação independente pendente.
+
+**Tests**: integration (SQLite portfolio query).
+**Gate**: Full SQLite + Build
+**Commit**: `test(investments): descartar preço de revisão antiga`
+
+### T112: Provar checksums preservados no upgrade
+
+**What**: Comparar versões e checksums das migrations v1–v4 antes e depois do upgrade de investimentos, junto dos dados contábeis já verificados.
+**Where**: `packages/infrastructure-sqlite/tests/migrations/investment-migrations.test.ts`.
+**Depends on**: T111 e `validation.md` rodada 2 (INV-85 NÃO ATESTADO).
+**Requirement**: INV-85.
+
+**Done when**:
+
+- [x] O banco v4 contém os checksums planejados para v1–v4 e o upgrade conserva cada par versão/checksum.
+- [x] O mesmo cenário continua a provar contas, versões, postings e saldos anteriores idênticos após o upgrade.
+- [x] Gate `Full SQLite + Build` passa antes do commit atômico.
+
+**Evidência T112 (2026-10-01):** `investment-migrations.test.ts` agora lê pares `version/checksum` de `schema_migrations` antes da migração e compara com `V4_MIGRATIONS`; após o upgrade, exige os mesmos quatro pares. No mesmo caso permanecem asserções de versão 7 da conta, postings e saldos históricos +1000/+200/-300 idênticos. SQLite permanece 976 testes em 53 arquivos. Full SQLite + Build verde: builds Domain/Application/Memory/SQLite, 976/976 testes, migrações, lint, tipos e `git diff --check`. **Adequacy verdict:** PASS para INV-85 neste upgrade; re-verificação independente pendente.
+
+**Tests**: integration (SQLite migration).
+**Gate**: Full SQLite + Build
+**Commit**: `test(investments): preservar checksums no upgrade`
+
+### T113: Anexar contexto local seguro aos erros de investimento
+
+**What**: Fazer erros de mutação de investimento devolverem o requestId e o ID local da operação ou posição, sem copiar descrições e valores financeiros ao contexto.
+**Where**: `packages/application/src/investments/shared/execute-investment-request.ts`; testes co-localizados dos comandos de venda e correção em `packages/infrastructure-memory/src/use-cases/`.
+**Depends on**: T112 e `validation.md` rodada 2 (INV-90 NÃO ATESTADO; defeito de contrato reproduzido).
+**Requirement**: INV-90.
+
+**Done when**:
+
+- [x] Venda inválida retorna código estável, requestId e positionId; correção inválida retorna código estável, requestId e operationId.
+- [x] Contexto de diagnóstico contém somente IDs permitidos, sem descrição ou valores da entrada.
+- [x] Gate `Full Cross + Build` passa antes do commit atômico.
+
+**Evidência T113 (2026-10-01):** Dois testes focados falharam antes da correção porque `error.details` era `undefined`. `record-investment-sale.test.ts` agora exige `INVALID_INVESTMENT_OPERATION` com `{requestId,positionId}` e ausência de descrição/valor privado; `amend-investment-operation.test.ts` exige `{requestId,operationId}` com a mesma proteção. `execute-investment-request.ts` mantém o código/mensagem do erro e acrescenta apenas esses IDs. Auditoria de `packages/application/src/investments` e `packages/domain/src/investments` não encontrou chamadas de console/logger. Full Cross + Build verde: Domain 405, Application 261, Memory 655, SQLite 976, adapter Tauri 63; migrações, lint, tipos, builds e `git diff --check`. **Adequacy verdict:** PASS para INV-90 nesta costura; re-verificação independente pendente.
+
+**Tests**: integration (Memory commands).
+**Gate**: Full Cross + Build
+**Commit**: `fix(investments): anexar contexto seguro aos erros`
+
+### T114: Provar rejeição das categorias inválidas no comando
+
+**What**: Cobrir o comando real de venda com parcela de ganho não zero e categoria arquivada, de sistema, de outro livro ou do tipo errado.
+**Where**: `packages/infrastructure-memory/src/use-cases/record-investment-sale.test.ts`.
+**Depends on**: T113 e `validation.md` rodada 2 (INV-43 NÃO ATESTADO).
+**Requirement**: INV-43.
+
+**Done when**:
+
+- [x] Cada uma das quatro categorias inválidas retorna `INVALID_INVESTMENT_CATEGORY` sem alterar o snapshot.
+- [x] Rejeição da categoria ausente e de categorias necessárias para perda, taxa e imposto permanece coberta.
+- [x] Gate `Full Memory + Build` passa antes do commit atômico.
+
+**Evidência T114 (2026-10-01):** `record-investment-sale.test.ts` agora executa venda com ganho para categoria INCOME arquivada, conta de sistema UNCATEGORIZED_INCOME, categoria INCOME de outro livro e categoria EXPENSE. Os quatro casos exigem `INVALID_INVESTMENT_CATEGORY` e snapshot integral idêntico. Os testes existentes exigem o mesmo código para categoria ausente em ganho/perda/taxa/imposto. Memory 655→659 testes em 55 arquivos. Full Memory + Build verde: builds Domain/Application/Memory, 659/659 testes, lint, tipos e `git diff --check`. **Adequacy verdict:** PASS para INV-43 nesta costura; re-verificação independente pendente.
+
+**Tests**: integration (Memory sale).
+**Gate**: Full Memory + Build
+**Commit**: `test(investments): provar categorias inválidas na venda`
+
+### T115: Provar bloqueio de compra e aplicação em cadastro inativo
+
+**What**: Exercitar compra e aplicação sobre posição fechada, carteira arquivada e instrumento arquivado, isolando cada guarda.
+**Where**: `packages/infrastructure-memory/src/use-cases/record-investment-purchase.test.ts`.
+**Depends on**: T114 e `validation.md` rodada 2 (INV-118 NÃO ATESTADO).
+**Requirement**: INV-118.
+
+**Done when**:
+
+- [x] Os dois tipos de operação rejeitam posição CLOSED e cada cadastro ARCHIVED com `INVESTMENT_ENTITY_NOT_ACTIVE`.
+- [x] Cada rejeição deixa o snapshot integral intacto; fixtures de cadastro arquivado mantêm posição OPEN para não mascarar a guarda.
+- [x] Gate `Full Memory + Build` passa antes do commit atômico.
+
+**Evidência T115 (2026-10-01):** `record-investment-purchase.test.ts` executa seis casos (PURCHASE/APPLICATION × CLOSED/conta arquivada/instrumento arquivado), todos com `INVESTMENT_ENTITY_NOT_ACTIVE` e snapshot integral idêntico. A posição CLOSED nasce de venda total a custo por comando; os cadastros arquivados são fixtures persistidos diretamente enquanto a posição permanece OPEN, isolando a guarda. Memory 659→665 testes em 55 arquivos. Full Memory + Build verde: builds Domain/Application/Memory, 665/665 testes, lint, tipos e `git diff --check`. **Adequacy verdict:** PASS para INV-118 nesta costura; re-verificação independente pendente.
+
+**Tests**: integration (Memory purchase/application).
+**Gate**: Full Memory + Build
+**Commit**: `test(investments): bloquear aplicação em cadastro inativo`
+
+### T116: Preservar código de limite decimal no comando
+
+**What**: Fazer a posição propagar `INVALID_INVESTMENT_INPUT` para quantidade que excede precisão ou escala decimal normativa, antes de gravar compra.
+**Where**: parse decimal da posição em `packages/domain/src/investments/positions/investment-position.ts`, comprovado pelo teste co-localizado do comando de compra Memory.
+**Depends on**: T115 e `validation.md` rodada 2 (INV-83 NÃO ATESTADO; código incorreto reproduzido).
+**Requirement**: INV-83.
+
+**Done when**:
+
+- [x] Compra com quantidade acima de 38 dígitos ou 18 casas retorna `INVALID_INVESTMENT_INPUT` e snapshot integral intacto.
+- [x] A posição preserva o erro de `Decimal.parse`, sem converter limite de entrada em erro genérico de operação.
+- [x] Gate `Full Cross + Build` passa antes do commit atômico.
+
+**Evidência T116 (2026-10-01):** Antes da correção, dois testes de compra retornavam `INVALID_INVESTMENT_OPERATION` para quantidade de 39 dígitos e 19 casas. `investment-position.ts` passou a preservar `INVALID_INVESTMENT_INPUT` emitido por `Decimal.parse`. Os testes exigem o código normativo e snapshot integral sem gravações; limites de texto já são cobertos em `update-investment-position-metadata.test.ts`. Full Cross + Build verde: Domain 405, Application 261, Memory 667, SQLite 976, adapter Tauri 63; migrações, lint, tipos, builds e `git diff --check`. **Adequacy verdict:** PASS para INV-83 nesta costura; re-verificação independente pendente.
+
+**Tests**: integration (Memory purchase), Domain regressions.
+**Gate**: Full Cross + Build
+**Commit**: `fix(investments): preservar erro de limite decimal`
+
+### T117: Provar histórico preservado ao editar metadados
+
+**What**: Criar posição e operação iniciais por comando real, editar metadados do instrumento e rótulo da posição, e comparar histórico e termos contratados.
+**Where**: `packages/infrastructure-memory/src/use-cases/update-investment-instrument.test.ts`.
+**Depends on**: T116 e `validation.md` rodada 2 (INV-26 NÃO ATESTADO).
+**Requirement**: INV-26.
+
+**Done when**:
+
+- [x] Edição de nome, emissor, identificador e rótulo conserva snapshot integral da operação inicial e termos INDEXED 105% CDI da posição.
+- [x] Tipo e moeda permanecem CDB/BRL; rejeições já existentes de mudança de tipo após uso e moeda divergente seguem verdes.
+- [x] Gate `Full Memory + Build` passa antes do commit atômico.
+
+**Evidência T117 (2026-10-01):** `update-investment-instrument.test.ts` agora abre posição real com 10 unidades, custo 1000 e termos INDEXED CDI 105%, guarda a operação inicial e edita nome, emissor, TICKER e rótulo. A operação histórica fica integralmente idêntica; termos e demais campos econômicos da posição permanecem, enquanto rótulo/version e metadados mudam como esperado. Os testes anteriores continuam a rejeitar alteração de tipo após posição e moeda diferente do livro. A primeira tentativa de gate revelou `currency` inválido no fixture do comando de abertura; removido esse campo, sem alterar asserções, o gate final passou. Memory 667→668 testes em 55 arquivos; builds Domain/Application/Memory, lint, tipos e `git diff --check` verdes. **Adequacy verdict:** PASS para INV-26 nesta costura; re-verificação independente pendente.
+
+**Tests**: integration (Memory metadata commands).
+**Gate**: Full Memory + Build
+**Commit**: `test(investments): preservar histórico após metadados`
+
+### T118: Provar alocação pelas operações efetivas
+
+**What**: Compor abertura, compra, venda, substituição e cancelamento para comparar operações efetivas com a alocação persistida.
+**Where**: `packages/infrastructure-memory/src/use-cases/amend-investment-operation.test.ts`.
+**Depends on**: T117 e `validation.md` rodada 2 (INV-68 NÃO ATESTADO).
+**Requirement**: INV-68.
+
+**Done when**:
+
+- [x] Após substituir a venda, só abertura, compra e substituta compõem quantidade/custo 7/700; original e reversão ficam fora.
+- [x] Após cancelar a substituta, só abertura e compra compõem quantidade/custo 12/1200; reversões e negócios cancelados ficam fora.
+- [x] Gate `Full Memory + Build` passa antes do commit atômico.
+
+**Evidência T118 (2026-10-01):** `amend-investment-operation.test.ts` cria cadeia real abertura 10/1000, compra +2/+200 e venda -4/-400; amendment substitui venda por -5/-500. O teste exige IDs efetivos abertura, compra e substituta, soma assinada 7/700 e posição 7/700. Cancela a substituta e exige somente abertura+compra efetivas, soma 12/1200 e posição 12/1200. Originais substituídos/cancelados e reversões são excluídos explicitamente. Memory 668→669 testes em 55 arquivos. Full Memory + Build verde: builds Domain/Application/Memory, 669/669 testes, lint, tipos e `git diff --check`. **Adequacy verdict:** PASS para INV-68 nesta cadeia; re-verificação independente pendente.
+
+**Tests**: integration (Memory correction and cancellation).
+**Gate**: Full Memory + Build
+**Commit**: `test(investments): recompor alocação efetiva`
+
+### T119: Provar equivalência de banco novo e migrado
+
+**What**: Aplicar a mesma fixture de investimento em banco novo e banco migrado da v4, comparar o read model e rejeitar referência a conta de outro livro.
+**Where**: `packages/infrastructure-sqlite/tests/migrations/investment-migrations.test.ts`.
+**Depends on**: T118 e `validation.md` rodada 2 (INV-86 NÃO ATESTADO).
+**Requirement**: INV-86.
+
+**Done when**:
+
+- [x] Banco novo e banco migrado da v4 devolvem posições equivalentes para a mesma fixture, incluindo termos de renda fixa.
+- [x] Ambos rejeitam posição com conta de outro livro por integridade referencial.
+- [x] Gate `Full SQLite + Build` passa antes do commit atômico.
+
+**Evidência T119 (2026-10-02):** o mesmo livro, conta, instrumento, posição e termos INDEXED CDI 105% são inseridos nos dois caminhos de migração. `SqliteInvestmentPositionQueries.listPositions` retorna resultados idênticos e valores esperados; ambos os bancos rejeitam referência cruzada ao outro livro. Full SQLite + Build verde: builds Domain/Application/Memory/SQLite, 977/977 testes em 53 arquivos, lint, tipos, `check:migrations` e `git diff --check`. **Adequacy verdict:** PASS para INV-86 nesta fixture; re-verificação independente pendente.
+
+**Tests**: integration (SQLite migrations and read model).
+**Gate**: Full SQLite + Build
+**Commit**: `test(investments): comparar bancos novo e migrado`
+
+### T120: Provar reconstrução após reinício do SQLite
+
+**What**: Persistir uma fixture completa em arquivo SQLite, fechar a conexão, reabrir e reconstruir os registros pelos adaptadores de leitura.
+**Where**: `packages/infrastructure-sqlite/tests/database/investment-restart.test.ts`.
+**Depends on**: T119 e `validation.md` rodada 2 (INV-88 NÃO ATESTADO).
+**Requirement**: INV-88.
+
+**Done when**:
+
+- [x] Perfil financeiro, instrumento, posição e termos são reconstruídos com snapshots completos idênticos após reinício.
+- [x] Avaliação mantém todos os campos e IDs; operação original e reversão mantêm seus snapshots e vínculos de lineage.
+- [x] Gate `Full SQLite + Build` passa antes do commit atômico.
+
+**Evidência T120 (2026-10-02):** teste com arquivo temporário executa inicialização/migração, grava registros pelos repositórios, fecha o arquivo e cria nova conexão com nova inicialização. Repositórios reconstroem snapshots completos de perfil, instrumento, posição com CDI 105%, operação de venda e reversão vinculadas. A avaliação antes/depois é idêntica e os valores 10.5/130/136500/136000/135000 e IDs são exigidos. Full SQLite + Build verde: builds Domain/Application/Memory/SQLite, 978/978 testes em 54 arquivos, lint, tipos, `check:migrations` e `git diff --check`. **Adequacy verdict:** PASS para INV-88 nesta fixture; re-verificação independente pendente.
+
+**Tests**: integration (file-backed SQLite restart).
+**Gate**: Full SQLite + Build
+**Commit**: `test(investments): reconstruir registros após reinício`
+
+### T121: Proteger a fronteira local do domínio e aplicação
+
+**What**: Impedir dependências de provedores externos e marcadores de credencial/ID de provedor no código de domínio e aplicação.
+**Where**: `packages/application/src/public-api.test.ts`.
+**Depends on**: T120 e `validation.md` rodada 2 (INV-89 NÃO ATESTADO).
+**Requirement**: INV-89.
+
+**Done when**:
+
+- [x] Dependências de produção são vazias em Domain e somente `@workspace/domain` em Application.
+- [x] Código de produção de ambos os pacotes não contém identificadores conhecidos de provedor, credencial ou chave de API.
+- [x] Gate `Full Domain/Application + Build` passa antes do commit atômico.
+
+**Evidência T121 (2026-10-02):** o teste de fronteira lê os manifests de produção e todos os arquivos fonte não-testes de Domain/Application; exige a dependência local exclusiva da aplicação e ausência de marcadores de provider/credenciais/IDs externos. Domínio 405/405 e aplicação 262/262 testes; builds, lint, tipos e `git diff --check` verdes. **Adequacy verdict:** PASS para a fronteira estrutural INV-89 no código atual; re-verificação independente pendente.
+
+**Tests**: architecture contract (production dependencies and source graph).
+**Gate**: Full Domain/Application + Build
+**Commit**: `test(investments): proteger fronteira sem provedor`
+
+### T122: Provar ausência de hard delete público
+
+**What**: Fixar a superfície pública dos comandos e portas de investimento para impedir exclusão definitiva de carteiras, instrumentos, posições, operações e avaliações.
+**Where**: `packages/application/src/public-api.test.ts`.
+**Depends on**: T121 e `validation.md` rodada 2 (INV-117 NÃO ATESTADO).
+**Requirement**: INV-117.
+
+**Done when**:
+
+- [x] API pública oferece transições de arquivamento/reversão/correção sem comando destrutivo para as entidades protegidas.
+- [x] Portas de carteiras, instrumentos, posições, operações e avaliações têm chaves de método exatas sem exclusão definitiva.
+- [x] Gate `Full Application + Build` passa antes do commit atômico.
+
+**Evidência T122 (2026-10-02):** `public-api.test.ts` exige comandos de arquivamento, reversão e correção, rejeita exports destrutivos de investimento/conta, e fixa via `expectTypeOf` as chaves das cinco portas de persistência. Application 263/263 testes em 28 arquivos; Domain/Application builds, lint, tipos e `git diff --check` verdes. **Adequacy verdict:** PASS para a API pública INV-117; re-verificação independente pendente.
+
+**Tests**: public API and type contract.
+**Gate**: Full Application + Build
+**Commit**: `test(investments): impedir hard delete publico`
+
+### T123: Apresentar resultado líquido da venda junto às parcelas
+
+**What**: Mostrar resultado líquido calculado dos postings de receita e despesa no detalhe de transação de investimento.
+**Where**: `apps/tauri/src/features/transactions/components/transaction-row-details.*` (componente e teste co-localizado).
+**Depends on**: T122 e `validation.md` rodada 3 (INV-44 GAP).
+**Requirement**: INV-44.
+
+**Done when**:
+
+- [x] A mesma venda com ganho bruto 100 e imposto 20 exibe receita 100, despesa 20 e resultado líquido 80.
+- [x] Resultado usa os postings categóricos do detalhe, sem confundir fluxo de caixa com ganho.
+- [x] Gate `Full React + Build` passa antes do commit atômico.
+
+**Evidência T123 (2026-10-02):** `TransactionRowDetails` soma com bigint o inverso dos postings categóricos e apresenta “Resultado líquido” ao lado de Receita/Despesa. O teste de resgate usa bruto 5100, custo 5000, fluxo 5080, receita 100, imposto 20 e exige resultado 80 na mesma renderização. O teste anterior de valores USD foi escopado à lista após o novo número 5 também aparecer no resultado. Full React + Build verde: builds Domain/Application/Memory/SQLite/adapter Tauri, 1067/1067 testes React em 86 arquivos, lint/tipos do app, lint UI, build Vite e `git diff --check`. **Adequacy verdict:** PASS autoral para INV-44; verificação independente posterior pendente.
+
+**Tests**: React component (transaction detail).
+**Gate**: Full React + Build
+**Commit**: `fix(investments): apresentar resultado liquido da venda`
+
+### T124: Provar GetNetWorth asOf com investimento no livro
+
+**What**: Consultar patrimônio contábil antes e depois de operação de investimento, com posição e avaliação no mesmo livro.
+**Where**: `packages/infrastructure-sqlite/tests/queries/sqlite-investment-portfolio-summary.test.ts`.
+**Depends on**: T123 e `validation.md` rodada 3 (INV-57 GAP).
+**Requirement**: INV-57.
+
+**Done when**:
+
+- [x] `GetNetWorth` em 04/08 preserva patrimônio contábil 6000 apesar de avaliação bruta 5200 para custo 5000.
+- [x] Operação INCOME de 200 em 05/08 eleva o patrimônio contábil asOf a 6200; resumo de 04/08 separa book 6000 de market 6200.
+- [x] Gate `Full SQLite + Build` passa antes do commit atômico.
+
+**Evidência T124 (2026-10-02):** fixture SQLite tem conta bancária, carteira, posição de custo 5000, avaliação 5200 e operação INCOME de 200 vinculada a journal balanceado em 05/08. `GetNetWorth` retorna 6000 em 04/08 e 6200 em 05/08; o resumo de investimento em 04/08 retorna book 6000, resultado não realizado 200 e market 6200. Full SQLite + Build verde: builds Domain/Application/Memory/SQLite, 979/979 testes em 54 arquivos, lint, tipos, `check:migrations` e `git diff --check`. **Adequacy verdict:** PASS autoral para INV-57; verificação independente posterior pendente.
+
+**Tests**: SQLite integration (existing GetNetWorth and investment summary).
+**Gate**: Full SQLite + Build
+**Commit**: `test(investments): preservar get net worth com investimento`
+
+### T125: Restaurar foco do Drawer e provar teclado e layout no navegador
+
+**What**: Reproduzir INV-110/112 com a página e o shell reais em Chromium, corrigindo a perda de foco após editar um campo do Drawer.
+**Where**: `apps/tauri/src/features/investments/components/investments-page.tsx`.
+**Depends on**: T124 e `validation.md` rodada 3 (INV-110/112 GAP).
+**Requirement**: INV-110, INV-112.
+
+**Done when**:
+
+- [x] Em 360px e 1280px, menu de posição abre e navega por teclado; Escape devolve foco ao botão, inclusive após digitar no Drawer controlado. O Drawer aberto diretamente também devolve foco ao acionador.
+- [x] Nas duas larguras, a página não transborda horizontalmente, a tabela rola dentro do contêiner e o botão de ação fica visível e operável após a rolagem.
+- [x] Gate `Full React + Build` e UAT Chromium passam antes do commit atômico.
+
+**Evidência T125 (2026-10-02):** o harness monta `ApplicationShell` e `InvestmentsPage` reais com leituras locais determinísticas; usa `playwright-cli open http://127.0.0.1:1420/uat-investments.html`, `snapshot` e `run-code --filename apps/tauri/tests/investments-browser-uat.js`. A primeira execução, antes do reparo, falhou em retorno de foco após preencher “Rótulo da posição”: `document.activeElement` era `<body>`. Depois do reparo, o roteiro completo passou em 360px e 1280px: `documentWidth <= width` (`investments-browser-uat.js:23-24`), tabela com `scrollWidth > clientWidth` (`:25-28`), ação alcançável após rolagem interna (`:41-52`), menu por Escape/Enter/End (`:54-70`), campo controlado retendo “Rótulo conferido” (`:73-78`) e foco de volta após fechar Drawer de posição e Drawer direto (`:79-98`). Medidas observadas: 360px, página 360px, tabela 328/1101px, rolagem 773px, botão à direita em 326px; 1280px, página 1280px, tabela 968/1101px, rolagem 133px, botão à direita em 1230px. Full React + Build verde: dependências Domain/Application/Memory/SQLite/adapter Tauri compilaram; 1067/1067 testes React em 86 arquivos, ESLint, tipos e Vite build passaram. O harness usa serviços locais, então não atesta IPC, banco nem WebKitGTK nativo. **Adequacy verdict:** PASS autoral para interação e layout em Chromium; verificação independente pendente.
+
+**Tests**: Browser UAT com asserções de DOM, teclado, foco e geometria em `apps/tauri/tests/investments-browser-uat.js`, servido pela fixture `apps/tauri/uat-investments.html` e `apps/tauri/src/uat-investments.tsx`.
+**Gate**: Full React + Build + Browser UAT
+**Commit**: `fix(investments): restaurar foco dos drawers`
+
+### T126: Tornar executável o roteiro Chromium versionado
+
+**What**: Corrigir a sintaxe do arquivo de UAT para que o `playwright-cli run-code --filename` execute diretamente a prova de INV-110/112.
+**Where**: `apps/tauri/tests/investments-browser-uat.js`.
+**Depends on**: T125 e `validation.md` rodada 4 (falha de invocação direta do roteiro).
+**Requirement**: INV-110, INV-112.
+
+**Done when**:
+
+- [x] Arquivo versionado executa diretamente por `playwright-cli run-code --filename`, sem cópia ou edição temporária, e todas as asserções passam em 360px e 1280px.
+- [x] `node --check`, Prettier e gate `Full React + Build` passam antes do commit atômico.
+
+**Evidência T126 (2026-10-02):** a expressão anônima que o Prettier iniciava com `;` virou função nomeada `async function investmentsBrowserUat(page)` (`investments-browser-uat.js:1`), preservando as mesmas asserções. O comando direto com o arquivo versionado retornou exit 0 após `playwright-cli open` e `snapshot`; o Verifier anterior obtivera `SyntaxError: Unexpected token ';'` antes desta mudança. `node --check` e Prettier passaram. Full React + Build verde: dependências Domain/Application/Memory/SQLite/adapter Tauri compilaram; 1067/1067 testes React em 86 arquivos, ESLint, tipos e Vite build passaram. O harness continua limitado a serviços locais; UAT Tauri/WebKitGTK independente permanece pendente.
+
+**Tests**: Browser UAT existente, sem alteração de asserções.
+**Gate**: Full React + Build + Browser UAT
+**Commit**: `test(investments): executar roteiro chromium diretamente`
 
 ## Task Granularity Check
 
@@ -4012,11 +4589,11 @@ Mapeamento de planejamento, não evidência de implementação. Cada ID também 
 | INV-02         | T3, T4, T41                                                                                                                                                                                                                          | Planned |
 | INV-03         | T3, T4, T17, T23, T41                                                                                                                                                                                                                | Planned |
 | INV-04         | T4, T15, T23, T30, T41, T42                                                                                                                                                                                                          | Planned |
-| INV-05         | T17, T23, T68                                                                                                                                                                                                                        | Planned |
-| INV-06         | T17, T23, T68                                                                                                                                                                                                                        | Planned |
+| INV-05         | T17, T23, T68, T99 | Implemented; T99 balance proof complete; validation pending |
+| INV-06         | T17, T23, T68, T99 | Implemented; T99 balance proof complete; validation pending |
 | INV-07         | T4, T23, T42, T68, T74                                                                                                                                                                                                               | Planned |
 | INV-08         | T42, T43, T74                                                                                                                                                                                                                        | Planned |
-| INV-09         | T14, T62, T63, T75, T86                                                                                                                                                                                                              | Planned |
+| INV-09         | T14, T62, T63, T75, T86, T101                                                                                                                                                                                                        | T101 signed account-type assertion complete; independent validation pending |
 | INV-10         | T14, T62, T63, T75, T86                                                                                                                                                                                                              | Planned |
 | INV-138        | T42, T74, T75, T78, T92                                                                                                                                                                                                              | T92 page complete; remaining mapped work/validation pending |
 | INV-11         | T3, T4, T23, T41, T42, T63, T74, T87                                                                                                                                                                                                 | Planned |
@@ -4034,12 +4611,12 @@ Mapeamento de planejamento, não evidência de implementação. Cada ID também 
 | INV-23         | T7, T19, T25, T78, T96 | Planned |
 | INV-24         | T2, T7                                                                                                                                                                                                                               | Planned |
 | INV-25         | T7, T8, T65, T88, T91                                                                                                                                                                                                                | T91 detail complete; remaining mapped work/validation pending |
-| INV-26         | T6, T7, T8, T24, T25, T31, T45, T47, T64, T65, T76, T77, T88, T91                                                                                                                                                                    | T91 detail complete; remaining mapped work/validation pending |
+| INV-26         | T6, T7, T8, T24, T25, T31, T45, T47, T64, T65, T76, T77, T88, T91, T117                                                                                                                                                              | T117 metadata/history proof complete; final validation pending |
 | INV-27 | T11, T50, T78, T95, T96 | Planned |
 | INV-28         | T38, T39, T50, T60, T78, T96 | Planned |
-| INV-29         | T11, T50, T51, T79                                                                                                                                                                                                                   | Planned |
+| INV-29         | T11, T50, T51, T79, T110                                                                                                                                                                                                             | T110 optional-expense proof complete; final validation pending |
 | INV-30 | T11, T50, T51, T79, T95, T96 | Planned |
-| INV-31         | T60, T68, T70, T94                                                                                                                                                                                                                   | Planned |
+| INV-31         | T60, T68, T70, T94, T109                                                                                                                                                                                                             | T109 transfer-without-allocation proof complete; final validation pending |
 | INV-32 | T38, T39, T50, T51, T55, T60, T79, T83, T95 | Planned |
 | INV-33         | T50, T95, T78, T96 | Planned |
 | INV-34 | T9, T50, T51, T95 | Planned |
@@ -4057,9 +4634,9 @@ Mapeamento de planejamento, não evidência de implementação. Cada ID também 
 | INV-40         | T8, T11, T52, T80                                                                                                                                                                                                                    | Planned |
 | INV-41         | T11, T52, T80                                                                                                                                                                                                                        | Planned |
 | INV-42         | T11, T53, T54, T69, T81, T82                                                                                                                                                                                                         | Planned |
-| INV-43         | T11, T55, T69, T83                                                                                                                                                                                                                   | Planned |
-| INV-44         | T11, T51, T52, T53, T54, T55, T69, T81, T82, T83                                                                                                                                                                                     | Planned |
-| INV-45         | T11, T51, T52, T70, T94                                                                                                                                                                                                              | Planned |
+| INV-43         | T11, T55, T69, T83, T114                                                                                                                                                                                                             | T114 invalid-category proof complete; final validation pending |
+| INV-44         | T11, T51, T52, T53, T54, T55, T69, T81, T82, T83, T123                                                                                                                                                                               | T123 same-sale result presentation complete; final validation pending |
+| INV-45         | T11, T51, T52, T70, T94                                                                                                                                                                                                              | Implemented; validation pending |
 | INV-46         | T8, T11, T52, T54, T82                                                                                                                                                                                                               | Planned |
 | INV-125        | T11, T51, T79                                                                                                                                                                                                                        | Planned |
 | INV-126        | T11, T51, T52, T53, T54, T55, T79, T80, T81, T82, T83                                                                                                                                                                                | Planned |
@@ -4071,59 +4648,59 @@ Mapeamento de planejamento, não evidência de implementação. Cada ID também 
 | INV-51         | T8, T52, T58, T62, T65, T67, T90                                                                                                                                                                                                     | Planned |
 | INV-52         | T14, T62, T65, T86, T88, T91                                                                                                                                                                                                         | T91 detail complete; remaining mapped work/validation pending |
 | INV-53         | T8, T52, T62, T65, T67, T86, T88, T90, T91                                                                                                                                                                                           | T91 detail complete; remaining mapped work/validation pending |
-| INV-54         | T14, T62, T86                                                                                                                                                                                                                        | Planned |
+| INV-54         | T14, T62, T86, T105                                                                                                                                                                                                                  | T105 exact gross/net/withdrawable fixture complete; independent validation pending |
 | INV-55         | T14, T37, T38, T39, T62, T63, T68, T69, T87                                                                                                                                                                                          | Planned |
 | INV-56         | T14, T37, T62, T69, T86                                                                                                                                                                                                              | Planned |
-| INV-57         | T14, T37, T62, T68, T69, T75                                                                                                                                                                                                         | Planned |
+| INV-57         | T14, T37, T62, T68, T69, T75, T124                                                                                                                                                                                                   | T124 investment/asOf accounting proof complete; final validation pending |
 | INV-58         | T14, T62, T65, T72, T84, T86, T88, T90                                                                                                                                                                                               | Planned |
 | INV-59         | T10, T14, T58, T62, T65, T67, T84, T86, T88, T90, T91                                                                                                                                                                                | T91 detail complete; remaining mapped work/validation pending |
 | INV-60         | T14, T38, T39, T60, T62, T63, T86, T87                                                                                                                                                                                               | Planned |
 | INV-127        | T8, T19, T21, T25, T27, T30, T32, T47, T50, T58, T67, T90                                                                                                                                                                            | Planned |
-| INV-128        | T8, T25, T51, T52, T54, T56, T57, T85                                                                                                                                                                                                | In progress |
-| INV-129        | T8, T47, T53, T55, T57, T77, T85                                                                                                                                                                                                     | In progress |
-| INV-130        | T58, T62, T65, T67, T84, T90                                                                                                                                                                                                         | Planned |
+| INV-128        | T8, T25, T51, T52, T54, T56, T57, T85, T98 | Implemented; T98 repair complete; validation pending |
+| INV-129        | T8, T47, T53, T55, T57, T77, T85, T98 | Implemented; T98 repair complete; validation pending |
+| INV-130        | T58, T62, T65, T67, T84, T90, T111                                                                                                                                                                                                   | T111 stale-unit-price proof complete; final validation pending |
 | INV-131        | T12, T58, T73, T84                                                                                                                                                                                                                   | Planned |
 | INV-140        | T14, T37, T38, T39, T62, T68, T69, T72, T86                                                                                                                                                                                          | Planned |
 | INV-141        | T14, T37, T38, T39, T62, T68, T69, T72, T86                                                                                                                                                                                          | Planned |
 | INV-142        | T10, T58, T84                                                                                                                                                                                                                        | Planned |
 | INV-146        | T62, T63, T86, T87, T92                                                                                                                                                                                                              | T92 page complete; remaining mapped work/validation pending |
-| INV-147        | T49, T60, T62, T86, T87, T92                                                                                                                                                                                                         | T92 page complete; remaining mapped work/validation pending |
-| INV-61         | T9, T26, T33, T56, T57, T66, T85, T89, T91                                                                                                                                                                                           | In progress; T91 detail complete |
+| INV-147        | T49, T60, T62, T86, T87, T92, T100                                                                                                                                                                                                   | T100 history and warning assertions complete; independent validation pending |
+| INV-61         | T9, T26, T33, T56, T57, T66, T85, T89, T91, T98 | Implemented; T98 repair complete; validation pending |
 | INV-62         | T8, T56, T85                                                                                                                                                                                                                         | In progress |
-| INV-63         | T9, T20, T26, T33, T56, T57, T59, T66, T70, T89, T94                                                                                                                                                                                 | Planned |
-| INV-64         | T9, T20, T26, T33, T56, T57, T59, T66, T70, T89, T94                                                                                                                                                                                 | Planned |
-| INV-65         | T9, T26, T33, T56, T57, T66, T85, T89                                                                                                                                                                                                | In progress |
+| INV-63         | T9, T20, T26, T33, T56, T57, T59, T66, T70, T89, T94                                                                                                                                                                                 | Implemented; validation pending |
+| INV-64         | T9, T20, T26, T33, T56, T57, T59, T66, T70, T89, T94                                                                                                                                                                                 | Implemented; validation pending |
+| INV-65         | T9, T26, T33, T56, T57, T66, T85, T89, T102                                                                                                                                                                                          | T102 complete atomic rollback assertion; independent validation pending |
 | INV-66         | T9, T56, T57                                                                                                                                                                                                                         | Planned |
-| INV-67         | T56, T57, T59, T70, T85, T94                                                                                                                                                                                                         | In progress |
-| INV-68         | T9, T20, T26, T57, T59, T66, T70, T85, T89, T94                                                                                                                                                                                      | In progress |
-| INV-69         | T9, T20, T26, T33, T56, T57, T59, T66, T70, T85, T89, T94                                                                                                                                                                            | In progress |
+| INV-67         | T56, T57, T59, T70, T85, T94                                                                                                                                                                                                         | Implemented; validation pending |
+| INV-68         | T9, T20, T26, T57, T59, T66, T70, T85, T89, T94, T118                                                                                                                                                                                | T118 effective-allocation proof complete; final validation pending |
+| INV-69         | T9, T20, T26, T33, T56, T57, T59, T66, T70, T85, T89, T94                                                                                                                                                                            | Implemented; validation pending |
 | INV-70         | T56, T57, T60, T85                                                                                                                                                                                                                   | In progress |
 | INV-71         | T8, T56                                                                                                                                                                                                                              | Planned |
-| INV-72         | T9, T20, T26, T29, T33, T36, T56, T57, T66, T85, T89                                                                                                                                                                                 | In progress |
-| INV-73         | T9, T56, T57, T85, T89                                                                                                                                                                                                               | In progress |
+| INV-72         | T9, T20, T26, T29, T33, T36, T56, T57, T66, T85, T89, T106                                                                                                                                                                           | T106 transactional date-order guard complete; independent validation pending |
+| INV-73         | T9, T56, T57, T85, T89, T107                                                                                                                                                                                                         | T107 date-order and reversal-date proof complete; final validation pending |
 | INV-132        | T9, T11, T13, T20, T26, T30, T33, T56, T57, T66, T89                                                                                                                                                                                 | Planned |
 | INV-133        | T9, T20, T26, T56, T57, T66, T89                                                                                                                                                                                                     | Planned |
-| INV-134        | T9, T20, T26, T56, T57, T66, T85, T89                                                                                                                                                                                                | In progress |
-| INV-135        | T26, T57, T59, T66, T70, T85, T89, T94                                                                                                                                                                                               | In progress |
-| INV-136        | T26, T57, T59, T66, T70, T85, T89, T94                                                                                                                                                                                               | In progress |
+| INV-134        | T9, T20, T26, T56, T57, T66, T85, T89, T107                                                                                                                                                                                          | T107 reversal-date proof complete; final validation pending |
+| INV-135        | T26, T57, T59, T66, T70, T85, T89, T94                                                                                                                                                                                               | Implemented; validation pending |
+| INV-136        | T26, T57, T59, T66, T70, T85, T89, T94                                                                                                                                                                                               | Implemented; validation pending |
 | INV-74         | T12, T13, T18, T19, T20, T21, T23, T24, T25, T26, T27, T28, T31, T32, T33, T34, T35, T40, T41, T42, T43, T44, T45, T46, T47, T48, T51, T52, T53, T54, T55, T56, T57, T58, T59, T61, T63, T64, T65, T66, T67, T71, T72, T73, T91, T93 | T91 detail and T93 native book isolation complete; final validation pending |
-| INV-75 | T13, T16, T22, T28, T29, T30, T35, T36, T40, T48, T50, T51, T52, T53, T54, T55, T56, T57, T58, T60, T95 | Planned |
-| INV-76         | T4, T12, T13, T23, T24, T25, T26, T31, T32, T33, T40, T42, T45, T46, T47, T48, T51, T52, T53, T54, T55, T56, T57, T61, T73                                                                                                           | Planned |
-| INV-77         | T38, T39, T40, T48, T51, T60                                                                                                                                                                                                         | Planned |
+| INV-75 | T13, T16, T22, T28, T29, T30, T35, T36, T40, T48, T50, T51, T52, T53, T54, T55, T56, T57, T58, T60, T95, T102 | T102 amendment rollback assertion complete; independent validation pending |
+| INV-76         | T4, T12, T13, T23, T24, T25, T26, T31, T32, T33, T40, T42, T45, T46, T47, T48, T51, T52, T53, T54, T55, T56, T57, T61, T73, T108                                                                                                     | T108 competing-command CAS proof complete; final validation pending |
+| INV-77         | T38, T39, T40, T48, T51, T60, T108                                                                                                                                                                                                   | T108 concurrent quantity and cash proof complete; final validation pending |
 | INV-78 | T5, T12, T13, T16, T22, T28, T35, T40, T48, T49, T50, T51, T52, T53, T54, T55, T56, T57, T58, T71, T73, T95 | Planned |
 | INV-79         | T12, T22, T28, T35, T48, T73                                                                                                                                                                                                         | Planned |
-| INV-80         | T16, T22, T28, T35, T40, T48, T71, T73                                                                                                                                                                                               | Planned |
-| INV-81         | T9, T15, T16, T40, T44, T45, T46, T48                                                                                                                                                                                                | Planned |
+| INV-80         | T16, T22, T28, T35, T40, T48, T71, T73, T103                                                                                                                                                                                         | T103 post-commit failure and retry assertion complete; independent validation pending |
+| INV-81         | T9, T15, T16, T40, T44, T45, T46, T48, T103                                                                                                                                                                                          | T103 committed-state event assertion complete; independent validation pending |
 | INV-82         | T1, T2, T10, T12, T29, T36, T37, T62, T68, T69, T70                                                                                                                                                                                  | Planned |
-| INV-83         | T1, T2, T6, T10, T12, T44, T45, T47                                                                                                                                                                                                  | Planned |
+| INV-83         | T1, T2, T6, T10, T12, T44, T45, T47, T116                                                                                                                                                                                            | T116 command decimal-limit proof complete; final validation pending |
 | INV-84         | T2, T10, T12, T48, T58                                                                                                                                                                                                               | Planned |
-| INV-85         | T17, T18, T19, T20, T21, T22                                                                                                                                                                                                         | Planned |
-| INV-86         | T17, T18, T19, T20, T21, T22                                                                                                                                                                                                         | Planned |
+| INV-85         | T17, T18, T19, T20, T21, T22, T112                                                                                                                                                                                                   | T112 prior-checksum and data proof complete; final validation pending |
+| INV-86         | T17, T18, T19, T20, T21, T22, T119                                                                                                                                                                                                   | T119 fresh/upgraded equivalence proof complete; final validation pending |
 | INV-87         | T17, T18, T22                                                                                                                                                                                                                        | Planned |
-| INV-88         | T13, T17, T21, T23, T24, T25, T26, T27, T28, T29, T30, T34, T40                                                                                                                                                                      | Planned |
-| INV-89         | T5, T6, T12, T13, T40, T44, T71                                                                                                                                                                                                      | Planned |
-| INV-90         | T12, T15, T16, T48, T73                                                                                                                                                                                                              | Planned |
-| INV-145        | T12, T38, T39, T48, T49, T50, T51, T55, T56, T57, T60, T61, T62, T63, T73, T78, T79, T83, T87, T96 | Planned |
+| INV-88         | T13, T17, T21, T23, T24, T25, T26, T27, T28, T29, T30, T34, T40, T120                                                                                                                                                                | T120 file-backed restart proof complete; final validation pending |
+| INV-89         | T5, T6, T12, T13, T40, T44, T71, T121                                                                                                                                                                                               | T121 provider-free boundary proof complete; final validation pending |
+| INV-90         | T12, T15, T16, T48, T73, T113                                                                                                                                                                                                        | T113 safe error-context proof complete; final validation pending |
+| INV-145        | T12, T38, T39, T48, T49, T50, T51, T55, T56, T57, T60, T61, T62, T63, T73, T78, T79, T83, T87, T96, T108 | T108 resulting-cash proof complete; final validation pending |
 | INV-91         | T71, T92, T93                                                                                                                                                                                                                        | T92 page and T93 route/native navigation complete; final validation pending |
 | INV-92         | T71, T92, T93                                                                                                                                                                                                                        | T92 page and T93 book guard/native empty book complete; final validation pending |
 | INV-93         | T14, T62, T72, T75, T86, T92                                                                                                                                                                                                         | T92 page complete; remaining mapped work/validation pending |
@@ -4131,31 +4708,31 @@ Mapeamento de planejamento, não evidência de implementação. Cada ID também 
 | INV-95         | T14, T65, T72, T88, T91, T92                                                                                                                                                                                                         | T92 page complete; remaining mapped work/validation pending |
 | INV-96         | T14, T65, T66, T67, T72, T89, T90, T91, T93                                                                                                                                                                                          | T91 detail and T93 native history complete; final validation pending |
 | INV-97         | T14, T62, T65, T72, T88, T92                                                                                                                                                                                                         | T92 page complete; remaining mapped work/validation pending |
-| INV-98         | T14, T65, T66, T67, T70, T72, T88, T89, T90, T94                                                                                                                                                                                     | Planned |
+| INV-98         | T14, T65, T66, T67, T70, T72, T88, T89, T90, T94                                                                                                                                                                                     | Implemented; validation pending |
 | INV-99         | T64, T74, T76, T78, T92, T93                                                                                                                                                                                                         | T92 page and T93 native creation/classification complete; final validation pending |
 | INV-100        | T61, T78, T79, T80, T81, T82, T83, T84, T85, T96 | In progress |
 | INV-101        | T71, T76, T77, T78, T79, T80, T81, T82, T83, T84, T85, T91, T92, T93                                                                                                                                                                 | T92 page and T93 native operations complete; final validation pending |
-| INV-102        | T59, T70, T94                                                                                                                                                                                                                        | Planned |
-| INV-103        | T37, T69, T70, T94                                                                                                                                                                                                                   | Planned |
-| INV-104        | T71, T72, T73, T92, T94                                                                                                                                                                                                              | T92 page complete; remaining mapped work/validation pending |
+| INV-102        | T59, T70, T94                                                                                                                                                                                                                        | Implemented; validation pending |
+| INV-103        | T37, T69, T70, T94                                                                                                                                                                                                                   | Implemented; validation pending |
+| INV-104        | T71, T72, T73, T92, T94                                                                                                                                                                                                              | Implemented; validation pending |
 | INV-105        | T72, T73, T91, T92, T93                                                                                                                                                                                                              | T92 page and T93 native book switch complete; final validation pending |
 | INV-106        | T72, T86, T87, T88, T89, T90, T91, T92                                                                                                                                                                                               | T92 page complete; remaining mapped work/validation pending |
 | INV-107        | T63, T72, T75, T86, T87, T88, T92                                                                                                                                                                                                    | T92 page complete; remaining mapped work/validation pending |
 | INV-108        | T72, T86, T87, T88, T89, T90, T91, T92                                                                                                                                                                                               | T92 page complete; remaining mapped work/validation pending |
-| INV-109        | T73, T76, T77, T78, T79, T80, T81, T82, T83, T84, T85, T94                                                                                                                                                                           | In progress |
-| INV-110        | T74, T76, T77, T78, T79, T80, T81, T82, T83, T84, T85, T88, T89, T91, T92, T93, T94                                                                                                                                                  | T92 page and T93 native Investimentos keyboard/focus complete; T94 Transações pending |
+| INV-109        | T73, T76, T77, T78, T79, T80, T81, T82, T83, T84, T85, T94                                                                                                                                                                           | Implemented; validation pending |
+| INV-110        | T74, T76, T77, T78, T79, T80, T81, T82, T83, T84, T85, T88, T89, T91, T92, T93, T94, T125, T126                                                                                                                                    | T126 direct browser UAT proof complete; final validation pending |
 | INV-111        | T73, T76, T77, T78, T79, T80, T81, T82, T83, T84, T85, T92                                                                                                                                                                           | T92 page complete; remaining mapped work/validation pending |
-| INV-112        | T86, T87, T88, T89, T90, T91, T92, T93, T94                                                                                                                                                                                          | T92 page and T93 native Investimentos viewports complete; T94 Transações pending |
+| INV-112        | T86, T87, T88, T89, T90, T91, T92, T93, T94, T125, T126                                                                                                                                                                              | T126 direct browser UAT proof complete; final validation pending |
 | INV-143        | T75                                                                                                                                                                                                                                  | Planned |
 | INV-148        | T61, T73, T78, T79, T80, T81, T82, T83, T85, T92, T96 | T92 page complete; remaining mapped work/validation pending |
 | INV-113        | T25, T32, T38, T39, T43, T63, T87                                                                                                                                                                                                    | Planned |
 | INV-114        | T6, T24, T25, T31, T32, T46, T64, T76                                                                                                                                                                                                | Planned |
 | INV-115        | T38, T39, T42, T43, T74, T87                                                                                                                                                                                                         | Planned |
 | INV-116        | T6, T24, T31, T43, T46, T64, T76, T87                                                                                                                                                                                                | Planned |
-| INV-117        | T46, T59, T66, T67, T89, T90                                                                                                                                                                                                         | Planned |
-| INV-118        | T8, T51, T79, T88                                                                                                                                                                                                                    | Planned |
+| INV-117        | T46, T59, T66, T67, T89, T90, T122                                                                                                                                                                                                   | T122 public hard-delete exclusion proof complete; final validation pending |
+| INV-118        | T8, T51, T79, T88, T115                                                                                                                                                                                                              | T115 inactive-command proof complete; final validation pending |
 | INV-119        | T8, T53, T55, T81, T83, T91                                                                                                                                                                                                          | T91 detail complete; remaining mapped work/validation pending |
-| INV-144        | T8, T43, T46, T56, T57, T85, T91                                                                                                                                                                                                     | In progress; T91 detail complete |
+| INV-144        | T8, T43, T46, T56, T57, T85, T91, T104                                                                                                                                                                                               | T104 archived-entity amendment and reactivation assertions complete; independent validation pending |
 
 ## Edge Case Coverage
 

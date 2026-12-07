@@ -1,5 +1,6 @@
 import {
   AmendInvestmentOperation,
+  ArchiveLedgerAccount,
   CreateExpenseCategory,
   CreateFinancialAccount,
   CreateIncomeCategory,
@@ -9,14 +10,18 @@ import {
   RecordInvestmentExpense,
   RecordInvestmentIncome,
   RecordInvestmentPurchase,
+  ReverseInvestmentOperation,
+  ReactivateLedgerAccount,
+  SetInvestmentInstrumentStatus,
   type RepositoryContext,
   type TransactionManager,
   RecordInvestmentSale,
 } from "@workspace/application"
 import { describe, expect, it } from "vitest"
+import { FixedClock } from "../index.js"
 import { createBook, createHarness } from "./test-helpers.js"
 
-async function setup() {
+async function setup(openedOn = "2026-08-04") {
   const h = createHarness()
   await createBook(h)
   const broker = await account(h, "Broker", "INVESTMENT_ACCOUNT")
@@ -41,10 +46,10 @@ async function setup() {
     quantityMode: "UNITS",
     quantity: "10",
     bookCostMinor: "1000",
-    occurredOn: "2026-08-04",
+    occurredOn: openedOn,
   })
   if (!opening.ok) throw new Error("fixture failed")
-  return { h, broker, gain, expense }
+  return { h, broker, gain, expense, instrument: instrument.value }
 }
 async function account(
   h: ReturnType<typeof createHarness>,
@@ -103,12 +108,16 @@ async function sale(f: Awaited<ReturnType<typeof setup>>, patch = {}) {
     ...patch,
   })
 }
-async function amend(f: Awaited<ReturnType<typeof setup>>, patch = {}) {
+async function amend(
+  f: Awaited<ReturnType<typeof setup>>,
+  patch = {},
+  clock = f.h.clock
+) {
   return new AmendInvestmentOperation(
     f.h.transactionManager,
     f.h.dispatcher,
     f.h.ids,
-    f.h.clock
+    clock
   ).execute({
     bookId: "book-1",
     requestId: "amend",
@@ -136,6 +145,180 @@ async function amend(f: Awaited<ReturnType<typeof setup>>, patch = {}) {
 }
 
 describe("AmendInvestmentOperation", () => {
+  it("reconstructs allocation from effective business operations after replacement and cancellation", async () => {
+    const f = await setup()
+    expect(
+      await new RecordInvestmentPurchase(
+        f.h.transactionManager,
+        f.h.dispatcher,
+        f.h.ids,
+        f.h.clock
+      ).execute({
+        bookId: "book-1",
+        requestId: "purchase-before-sale",
+        positionId: "position-1",
+        expectedPositionVersion: 0,
+        type: "PURCHASE",
+        occurredOn: "2026-08-04",
+        description: "Purchase",
+        currency: "BRL",
+        quantityDelta: "2",
+        capitalMinor: "200",
+        funding: { mode: "INTERNAL_CASH" },
+      })
+    ).toMatchObject({ ok: true })
+    expect(
+      await sale(f, {
+        requestId: "sale-after-purchase",
+        expectedPositionVersion: 1,
+      })
+    ).toMatchObject({ ok: true })
+    expect(
+      await amend(f, {
+        operationId: "operation-3",
+        expectedPositionVersion: 2,
+        replacement: {
+          ...(await amendment(f)),
+          expectedPositionVersion: 2,
+        },
+      })
+    ).toMatchObject({
+      ok: true,
+      value: { replacementOperationId: "operation-5" },
+    })
+    expectEffectiveAllocation(
+      f,
+      ["operation-1", "operation-2", "operation-5"],
+      "7",
+      "700"
+    )
+
+    expect(
+      await new ReverseInvestmentOperation(
+        f.h.transactionManager,
+        f.h.dispatcher,
+        f.h.ids,
+        f.h.clock
+      ).execute({
+        bookId: "book-1",
+        requestId: "reverse-replacement",
+        operationId: "operation-5",
+        expectedOperationVersion: 0,
+        expectedPositionVersion: 3,
+        reason: "Cancel corrected sale",
+      })
+    ).toMatchObject({ ok: true, value: { reversalOperationId: "operation-6" } })
+    expectEffectiveAllocation(f, ["operation-1", "operation-2"], "12", "1200")
+  })
+
+  it("returns the request and target operation IDs when correction fails", async () => {
+    const f = await setup()
+    expect(await sale(f)).toMatchObject({ ok: true })
+    const result = await amend(f, {
+      requestId: "diagnostic-amend",
+      reason: "Private correction reason",
+      replacement: {
+        ...(await amendment(f)),
+        occurredOn: "2026-08-05",
+        grossProceedsMinor: "987654321",
+      },
+    })
+    expect(result).toMatchObject({
+      ok: false,
+      error: {
+        code: "INVALID_INVESTMENT_OPERATION",
+        details: {
+          requestId: "diagnostic-amend",
+          operationId: "operation-2",
+        },
+      },
+    })
+    if (result.ok) throw new Error("failed correction unexpectedly succeeded")
+    expect(result.error.details).toEqual({
+      requestId: "diagnostic-amend",
+      operationId: "operation-2",
+    })
+    expect(JSON.stringify(result.error.details)).not.toContain(
+      "Private correction reason"
+    )
+    expect(JSON.stringify(result.error.details)).not.toContain("987654321")
+  })
+
+  it("keeps the original accounting date and records the actual correction time", async () => {
+    const f = await setup("2026-08-01")
+    expect(await sale(f, { occurredOn: "2026-08-03" })).toMatchObject({
+      ok: true,
+    })
+    const before = f.h.store.snapshot()
+    const correctionClock = new FixedClock(
+      "2026-08-05T09:30:00.000Z",
+      "2026-08-05"
+    )
+
+    expect(
+      await amend(
+        f,
+        {
+          replacement: {
+            ...(await amendment(f)),
+            occurredOn: "2026-07-31",
+          },
+        },
+        correctionClock
+      )
+    ).toMatchObject({
+      ok: false,
+      error: { code: "INVALID_INVESTMENT_OPERATION" },
+    })
+    expect(f.h.store.snapshot()).toEqual(before)
+
+    expect(
+      await amend(
+        f,
+        {
+          replacement: {
+            ...(await amendment(f)),
+            occurredOn: "2026-08-02",
+          },
+        },
+        correctionClock
+      )
+    ).toMatchObject({ ok: true })
+    expect(f.h.store.listInvestmentOperations()).toMatchObject([
+      expect.objectContaining({ id: "operation-1", occurredOn: "2026-08-01" }),
+      expect.objectContaining({ id: "operation-2", occurredOn: "2026-08-03" }),
+      expect.objectContaining({
+        id: "operation-3",
+        role: "REVERSAL",
+        occurredOn: "2026-08-03",
+        recordedAt: "2026-08-05T09:30:00.000Z",
+      }),
+      expect.objectContaining({
+        id: "operation-4",
+        occurredOn: "2026-08-02",
+        recordedAt: "2026-08-05T09:30:00.000Z",
+      }),
+    ])
+    expect(f.h.store.listJournalEntries()).toMatchObject([
+      expect.objectContaining({
+        id: "entry-1",
+        occurredOn: "2026-08-03",
+      }),
+      expect.objectContaining({
+        id: "entry-3",
+        reversalOf: "entry-1",
+        occurredOn: "2026-08-03",
+        recordedAt: "2026-08-05T09:30:00.000Z",
+      }),
+      expect.objectContaining({
+        id: "entry-2",
+        replacementOf: "entry-1",
+        occurredOn: "2026-08-02",
+        recordedAt: "2026-08-05T09:30:00.000Z",
+      }),
+    ])
+  })
+
   it("keeps the original, appends inverse and replacement operations, and applies only the replacement state", async () => {
     const f = await setup()
     await sale(f)
@@ -177,6 +360,234 @@ describe("AmendInvestmentOperation", () => {
         bookCostDeltaMinor: "-500",
       }),
     ])
+  })
+
+  it("reopens a position when amending its last total sale to a partial sale", async () => {
+    const f = await setup()
+    expect(
+      await sale(f, {
+        quantityDelta: "10",
+        bookCostReductionMinor: "1000",
+        grossProceedsMinor: "1100",
+      })
+    ).toMatchObject({ ok: true })
+    expect(f.h.store.listInvestmentPositions()[0]).toMatchObject({
+      quantity: "0",
+      bookCostMinor: "0",
+      status: "CLOSED",
+      closedOn: "2026-08-04",
+      allocationRevision: 2,
+    })
+
+    expect(await amend(f)).toMatchObject({
+      ok: true,
+      value: {
+        reversalOperationId: "operation-3",
+        replacementOperationId: "operation-4",
+        positionVersion: 2,
+        allocationRevision: 3,
+        journalEntryIds: ["entry-3", "entry-2"],
+      },
+    })
+    expect(f.h.store.listInvestmentPositions()[0]).toMatchObject({
+      quantity: "5",
+      bookCostMinor: "500",
+      status: "OPEN",
+      closedOn: undefined,
+      allocationRevision: 3,
+    })
+    expect(f.h.store.listInvestmentOperations()).toMatchObject([
+      expect.objectContaining({ id: "operation-1" }),
+      expect.objectContaining({ id: "operation-2", replacedBy: "operation-4" }),
+      expect.objectContaining({
+        id: "operation-3",
+        role: "REVERSAL",
+        reversalOf: "operation-2",
+      }),
+      expect.objectContaining({
+        id: "operation-4",
+        replacementOf: "operation-2",
+        quantityDelta: "-5",
+        bookCostDeltaMinor: "-500",
+      }),
+    ])
+    const journals = f.h.store.listJournalEntries()
+    expect(journals).toHaveLength(3)
+    expect(journals.find((entry) => entry.id === "entry-1")).toMatchObject({
+      reversedBy: "entry-3",
+      replacedBy: "entry-2",
+    })
+    expect(journals.find((entry) => entry.id === "entry-3")).toMatchObject({
+      reversalOf: "entry-1",
+    })
+    expect(journals.find((entry) => entry.id === "entry-2")).toMatchObject({
+      replacementOf: "entry-1",
+    })
+    expect(
+      journals
+        .flatMap((entry) => entry.postings)
+        .filter((posting) => posting.accountId === f.gain.id)
+        .reduce((total, posting) => total + posting.amountMinor, 0n)
+    ).toBe(-100n)
+  })
+
+  it.each(["account", "instrument"] as const)(
+    "reopens a closed position only after its archived %s is reactivated",
+    async (target) => {
+      const f = await setup()
+      expect(
+        await sale(f, {
+          quantityDelta: "10",
+          bookCostReductionMinor: "1000",
+          grossProceedsMinor: "1000",
+          gainCategoryId: undefined,
+        })
+      ).toMatchObject({ ok: true })
+      expect(f.h.store.listInvestmentPositions()[0]).toMatchObject({
+        status: "CLOSED",
+        quantity: "0",
+        bookCostMinor: "0",
+      })
+
+      if (target === "account") {
+        expect(
+          await new ArchiveLedgerAccount(
+            f.h.transactionManager,
+            f.h.dispatcher
+          ).execute({
+            bookId: "book-1",
+            accountId: f.broker.id,
+            expectedVersion: 0,
+          })
+        ).toMatchObject({
+          ok: true,
+          value: { id: f.broker.id, status: "ARCHIVED", version: 1 },
+        })
+      } else {
+        expect(
+          await new SetInvestmentInstrumentStatus(
+            f.h.transactionManager,
+            f.h.dispatcher
+          ).execute({
+            bookId: "book-1",
+            instrumentId: f.instrument.id,
+            expectedVersion: 0,
+            status: "ARCHIVED",
+          })
+        ).toMatchObject({
+          ok: true,
+          value: { id: f.instrument.id, status: "ARCHIVED", version: 1 },
+        })
+      }
+
+      const before = f.h.store.snapshot()
+      expect(await amend(f)).toMatchObject({
+        ok: false,
+        error: { code: "INVESTMENT_ENTITY_NOT_ACTIVE" },
+      })
+      expect(f.h.store.snapshot()).toEqual(before)
+
+      if (target === "account") {
+        expect(
+          await new ReactivateLedgerAccount(
+            f.h.transactionManager,
+            f.h.dispatcher
+          ).execute({
+            bookId: "book-1",
+            accountId: f.broker.id,
+            expectedVersion: 1,
+          })
+        ).toMatchObject({
+          ok: true,
+          value: { id: f.broker.id, status: "ACTIVE", version: 2 },
+        })
+      } else {
+        expect(
+          await new SetInvestmentInstrumentStatus(
+            f.h.transactionManager,
+            f.h.dispatcher
+          ).execute({
+            bookId: "book-1",
+            instrumentId: f.instrument.id,
+            expectedVersion: 1,
+            status: "ACTIVE",
+          })
+        ).toMatchObject({
+          ok: true,
+          value: { id: f.instrument.id, status: "ACTIVE", version: 2 },
+        })
+      }
+
+      expect(await amend(f)).toMatchObject({
+        ok: true,
+        value: {
+          reversalOperationId: "operation-3",
+          replacementOperationId: "operation-4",
+        },
+      })
+      expect(f.h.store.listInvestmentPositions()[0]).toMatchObject({
+        status: "OPEN",
+        quantity: "5",
+        bookCostMinor: "500",
+        closedOn: undefined,
+      })
+      expect(f.h.store.listInvestmentOperations()[1]).toMatchObject({
+        id: "operation-2",
+        replacedBy: "operation-4",
+      })
+    }
+  )
+
+  it("keeps the position closed when amending its last total sale to another total sale", async () => {
+    const f = await setup()
+    await sale(f, {
+      quantityDelta: "10",
+      bookCostReductionMinor: "1000",
+      grossProceedsMinor: "1100",
+    })
+    expect(
+      await amend(f, {
+        replacement: {
+          ...(await amendment(f)),
+          quantityDelta: "10",
+          bookCostReductionMinor: "1000",
+          grossProceedsMinor: "1200",
+        },
+      })
+    ).toMatchObject({
+      ok: true,
+      value: {
+        reversalOperationId: "operation-3",
+        replacementOperationId: "operation-4",
+        positionVersion: 2,
+        allocationRevision: 2,
+        journalEntryIds: ["entry-3", "entry-2"],
+      },
+    })
+    expect(f.h.store.listInvestmentPositions()[0]).toMatchObject({
+      quantity: "0",
+      bookCostMinor: "0",
+      status: "CLOSED",
+      closedOn: "2026-08-04",
+      allocationRevision: 2,
+    })
+    expect(f.h.store.listInvestmentOperations()[1]).toMatchObject({
+      id: "operation-2",
+      replacedBy: "operation-4",
+    })
+    expect(f.h.store.listInvestmentOperations()[3]).toMatchObject({
+      id: "operation-4",
+      replacementOf: "operation-2",
+      quantityDelta: "-10",
+      bookCostDeltaMinor: "-1000",
+    })
+    expect(
+      f.h.store
+        .listJournalEntries()
+        .flatMap((entry) => entry.postings)
+        .filter((posting) => posting.accountId === f.gain.id)
+        .reduce((total, posting) => total + posting.amountMinor, 0n)
+    ).toBe(-200n)
   })
 
   it("keeps the journal-less lineage journal-less", async () => {
@@ -569,6 +980,12 @@ describe("AmendInvestmentOperation", () => {
     async (failAfter) => {
       const f = await setup()
       await sale(f)
+      const positionsBefore = f.h.store.listInvestmentPositions()
+      const operationsBefore = f.h.store.listInvestmentOperations()
+      const journalsBefore = f.h.store.listJournalEntries()
+      expect(
+        f.h.store.getInvestmentRequest("book-1" as never, "amend")
+      ).toBeUndefined()
       const result = await new AmendInvestmentOperation(
         failingManager(f.h.transactionManager, failAfter),
         f.h.dispatcher,
@@ -591,9 +1008,52 @@ describe("AmendInvestmentOperation", () => {
       expect(f.h.store.listJournalEntries()).toMatchObject([
         expect.objectContaining({ id: "entry-1", version: 0 }),
       ])
+      expect(f.h.store.listInvestmentPositions()).toEqual(positionsBefore)
+      expect(f.h.store.listInvestmentOperations()).toEqual(operationsBefore)
+      expect(f.h.store.listJournalEntries()).toEqual(journalsBefore)
+      expect(
+        f.h.store.getInvestmentRequest("book-1" as never, "amend")
+      ).toBeUndefined()
     }
   )
 })
+
+function expectEffectiveAllocation(
+  f: Awaited<ReturnType<typeof setup>>,
+  expectedIds: readonly string[],
+  quantity: string,
+  bookCostMinor: string
+) {
+  const effective = f.h.store
+    .listInvestmentOperations()
+    .filter(
+      (operation) =>
+        operation.role === "BUSINESS" &&
+        operation.reversedBy === undefined &&
+        operation.replacedBy === undefined
+    )
+  expect(effective.map((operation) => operation.id)).toEqual(expectedIds)
+  expect(
+    effective
+      .reduce(
+        (sum, operation) => sum + BigInt(operation.quantityDelta ?? "0"),
+        0n
+      )
+      .toString()
+  ).toBe(quantity)
+  expect(
+    effective
+      .reduce(
+        (sum, operation) => sum + BigInt(operation.bookCostDeltaMinor),
+        0n
+      )
+      .toString()
+  ).toBe(bookCostMinor)
+  expect(f.h.store.listInvestmentPositions()[0]).toMatchObject({
+    quantity,
+    bookCostMinor,
+  })
+}
 
 async function amendment(f: Awaited<ReturnType<typeof setup>>) {
   return {
